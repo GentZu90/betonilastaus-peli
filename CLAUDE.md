@@ -22,8 +22,8 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 ## Pelin säännöt
 
 ### Peruskulku
-- Pelin alussa pelaaja valitsee tehtaan: Nurmijärvi (seinätehdas), ontelolaattatehdas, Hyrylä (seinät) tai Hyrylä (ontelot).
-- Hyrylässä varastossa on kaksinkertainen määrä elementtivaihtoehtoja (16 kuormaan kuulumatonta 8:n sijaan).
+- Pelin alussa pelaaja valitsee tehtaan: seinätehdas, ontelolaattatehdas, Nurmijärvi (seinät) tai Hyrylä (ontelot).
+- Nurmijärvellä ja Hyrylässä varastossa on kaksinkertainen määrä elementtivaihtoehtoja (16 kuormaan kuulumatonta 8:n sijaan).
 - Pelin alussa pelaaja valitsee vaikeustason: Taso 1 (perus), GWP85, GWP70 tai GWP50; ne lyhentävät ensimmäistä saapumisväliä 0, 5, 10 tai 15 s.
 - Rekkoja saapuu jonoon odottamaan; kullakin rekalla on rekisterinumero ja kalustotyyppi.
 - Ruudun yläreunassa näkyy lastattavan rekan kuormakirja: kuorman numero, rekan rekisterinumero ja lastattavien elementtien tunnukset.
