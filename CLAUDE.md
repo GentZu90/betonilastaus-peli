@@ -11,7 +11,7 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 - Aja projekti: avaa `index.html` selaimessa tai aja `python3 -m http.server 8000` ja avaa `http://localhost:8000`.
 - Aja sääntötestit: `node --test "testit/*.test.js"` (Noden oma testiajuri).
 - Aja selaintarkistus: `node testit/selain-tarkistus.mjs` (Playwright + Chromium headless-tilassa).
-- Tiedostot: `index.html` (sivu), `peli.js` (pelilogiikka ja `SAANNOT`, ei DOM-viittauksia), `kayttoliittyma.js` (näkymä ja kosketus), `tyyli.css` ja kansio `testit/`.
+- Tiedostot: `index.html` (sivu), `peli.js` (pelilogiikka ja `SAANNOT`, ei DOM-viittauksia), `kayttoliittyma.js` (näkymä ja kosketus), `musiikki.js` (joulumusiikki Web Audiolla), `tyyli.css` ja kansio `testit/`.
 
 ## Kovat säännöt (ei poikkeuksia)
 1. Kaikki pelaajalle näkyvä teksti, koodikommentit ja commit-viestit kirjoitetaan suomeksi.

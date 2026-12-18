@@ -29,6 +29,9 @@ await kuva('alku.png');
 for (const tehdas of ['seina', 'laatta']) {
   await sivu.goto(osoite);
   await sivu.click(`[data-toiminto="aloita"][data-tehdas="${tehdas}"]`);
+  if (!(await sivu.evaluate(() => window.Musiikki.soiko()))) virheet.push(`${tehdas}: musiikki ei käynnistynyt`);
+  await sivu.click('[data-toiminto="musiikki"]');
+  if (await sivu.evaluate(() => window.Musiikki.soiko())) virheet.push(`${tehdas}: musiikki ei sammunut`);
   // Lastaa kuormakirjan ensimmäinen elementti oikeaan kohteeseen.
   const tunnus = await sivu.evaluate(() => document.querySelector('.kk-elementit span').dataset.kk);
   await sivu.click(`[data-toiminto="nosta"][data-tunnus="${tunnus}"]`);

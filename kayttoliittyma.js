@@ -7,6 +7,7 @@
   let peli = null;
   let edellinenAika = 0;
   let valitsemassaAlustaa = false;
+  let musiikkiHaluttu = true;
 
   const t = (kg) => (kg / 1000).toFixed(1).replace('.', ',') + ' t';
   const m = (mm) => (mm / 1000).toFixed(1).replace('.', ',') + ' m';
@@ -55,6 +56,7 @@
             <li>Valmiin kuorman puolten painoero saa olla enintään 2,0 t.</li>
             <li>Vetomestarilla voit lastata alustan valmiiksi tulevaa rekkaa varten.</li>
             <li>Peli loppuu, kun jonossa odottaa ${S.jonoMaksimi} rekkaa.</li>
+            <li>🔊-napista saat joulumusiikin päälle tai pois.</li>
           </ul>
         </details>
       </section>`;
@@ -201,7 +203,8 @@
     juuri.innerHTML = `
       <header class="ylapalkki"><span class="logo-teksti">${esc(S.yritys)}</span>
         <span>${peli.tehdas === 'seina' ? 'Seinätehdas' : 'Ontelolaattatehdas'}</span>
-        <span>⏱ ${aika(peli.aikaS)}</span><b>${peli.pisteet} p</b></header>
+        <span>⏱ ${aika(peli.aikaS)}</span><b>${peli.pisteet} p</b>
+        <button class="aani" data-toiminto="musiikki" aria-label="Musiikki päälle tai pois">${musiikkiHaluttu ? '🔊' : '🔇'}</button></header>
       ${kuormakirjaHtml()}${viestiHtml()}${jonoHtml()}${laituriHtml()}${koukkuHtml()}${varastoHtml()}${vetomestariHtml()}${loppuHtml()}`;
   }
 
@@ -222,8 +225,13 @@
         P.paivita(peli, 0);
         valitsemassaAlustaa = false;
         edellinenAika = performance.now();
+        if (musiikkiHaluttu && window.Musiikki) window.Musiikki.kaynnista();
         break;
-      case 'valikko': peli = null; alkuvalikko(); return;
+      case 'musiikki':
+        musiikkiHaluttu = !musiikkiHaluttu;
+        if (window.Musiikki) { if (musiikkiHaluttu) window.Musiikki.kaynnista(); else window.Musiikki.pysayta(); }
+        break;
+      case 'valikko': peli = null; if (window.Musiikki) window.Musiikki.pysayta(); alkuvalikko(); return;
       case 'nosta': P.nosta(peli, d.tunnus); break;
       case 'palauta': P.palautaKoukusta(peli); break;
       case 'laske': {
