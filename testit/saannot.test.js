@@ -1,0 +1,185 @@
+// Pelisääntöjen testit. Aja: node --test testit/
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const P = require('../peli.js');
+const S = P.SAANNOT;
+
+const seina = (tunnus, painoKg) => ({ tunnus, laji: 'seina', painoKg, korkeusMm: 3000 });
+const laatta = (tunnus, pituusMm, painoKg, kavennettu = false) => ({ tunnus, laji: 'laatta', pituusMm, painoKg, korkeusMm: 270, kavennettu });
+const kirja = (elementit, lastirajaKg = 40000) => ({ numero: 1, lastirajaKg, elementit: elementit.map((e) => e.tunnus) });
+
+test('seinätehdas: lastausjärjestys on 2, 1, 4, 3', () => {
+  const e = [seina('A', 8000), seina('B', 8000), seina('C', 8000), seina('D', 8000)];
+  const k = kirja(e);
+  let tila = P.luoKuormatila('seina');
+  assert.equal(P.tarkistaLasku(tila, k, e[0], 1).ok, false);
+  for (const [i, paikka] of [[0, 2], [1, 1], [2, 4], [3, 3]]) {
+    const r = P.tarkistaLasku(tila, k, e[i], paikka);
+    assert.equal(r.ok, true, `paikka ${paikka}`);
+    tila = r.tila;
+  }
+  assert.equal(P.onValmis(tila, k), true);
+});
+
+test('seinätehdas: paikat 1 ja 3 vasemmalla, 2 ja 4 oikealla', () => {
+  let tila = P.luoKuormatila('seina');
+  tila = { ...tila, paikat: { 1: seina('A', 5000), 2: seina('B', 7000), 3: seina('C', 6000), 4: seina('D', 9000) } };
+  assert.deepEqual(P.puoltenPainot(tila), { vasen: 11000, oikea: 16000, ero: 5000, yhteensa: 27000 });
+});
+
+test('valmiin kuorman painoero saa olla enintään 2,0 t', () => {
+  const e = [seina('A', 11000), seina('B', 5000), seina('C', 5000), seina('D', 5000)];
+  const k = kirja(e);
+  let tila = P.luoKuormatila('seina');
+  tila = P.tarkistaLasku(tila, k, e[0], 2).tila; // oikea 11 t, välivaiheessa sallittu
+  tila = P.tarkistaLasku(tila, k, e[1], 1).tila;
+  tila = P.tarkistaLasku(tila, k, e[2], 4).tila;
+  const viimeinen = P.tarkistaLasku(tila, k, e[3], 3);
+  assert.equal(viimeinen.ok, false);
+  assert.match(viimeinen.syy, /painoero/);
+});
+
+test('kuorma ei saa ylittää lastirajaa', () => {
+  const e = [seina('A', 11000), seina('B', 11000)];
+  const k = kirja(e, 20000);
+  const tila = P.tarkistaLasku(P.luoKuormatila('seina'), k, e[0], 2).tila;
+  assert.equal(P.tarkistaLasku(tila, k, e[1], 1).ok, false);
+});
+
+test('kuormakirjaan kuulumaton elementti on virhe', () => {
+  const k = kirja([seina('A', 8000)]);
+  assert.equal(P.tarkistaLasku(P.luoKuormatila('seina'), k, seina('X', 8000), 2).ok, false);
+});
+
+test('elementin kuljetuskorkeus on enintään 3,3 m', () => {
+  const korkea = { ...seina('A', 8000), korkeusMm: 3400 };
+  assert.equal(P.tarkistaLasku(P.luoKuormatila('seina'), kirja([korkea]), korkea, 2).ok, false);
+});
+
+test('ontelolaatat: pidempi ja raskaampi alemmaksi', () => {
+  const pitka = laatta('L1', 10000, 7000), lyhyt = laatta('L2', 5000, 3500);
+  const k = kirja([pitka, lyhyt, laatta('L3', 9000, 6000)]); // kuorma kesken, joten painoeroa ei vielä tarkisteta
+  const t1 = P.tarkistaLasku(P.luoKuormatila('laatta'), k, lyhyt, 'vasen').tila;
+  assert.equal(P.tarkistaLasku(t1, k, pitka, 'vasen').ok, false);
+  const t2 = P.tarkistaLasku(P.luoKuormatila('laatta'), k, pitka, 'vasen').tila;
+  assert.equal(P.tarkistaLasku(t2, k, lyhyt, 'vasen').ok, true);
+});
+
+test('ontelolaatat: kavennetun päälle ei lastata', () => {
+  const kav = laatta('K', 8000, 5000, true), muu = laatta('M', 4000, 2600);
+  const k = kirja([kav, muu]);
+  const t1 = P.tarkistaLasku(P.luoKuormatila('laatta'), k, kav, 'vasen').tila;
+  assert.equal(P.tarkistaLasku(t1, k, muu, 'vasen').ok, false);
+});
+
+test('ontelolaatat: pinossa enintään 4 laattaa', () => {
+  const l = [12000, 11000, 10000, 9000, 8000].map((p, i) => laatta(`L${i}`, p, 3000 - i * 100));
+  const k = kirja(l, 60000);
+  let tila = P.luoKuormatila('laatta');
+  for (let i = 0; i < 4; i++) tila = P.tarkistaLasku(tila, k, l[i], 'vasen').tila;
+  assert.equal(P.tarkistaLasku(tila, k, l[4], 'vasen').ok, false);
+  assert.ok(4 * S.laatta.korkeusMm <= S.laatta.pinoMaxKorkeusMm);
+});
+
+test('arvottu kuormakirja on aina toteutettavissa rajojen sisällä', () => {
+  const arpa = P.luoArpoja(42);
+  for (let i = 0; i < 300; i++) {
+    for (const tehdas of ['seina', 'laatta']) {
+      const r = P.luoRekka(arpa, tehdas);
+      const summa = r.elementit.reduce((s, e) => s + e.painoKg, 0);
+      assert.ok(summa <= r.kuormakirja.lastirajaKg, 'lastiraja');
+      assert.ok(r.kuormakirja.lastirajaKg % 1000 === 0, 'täysiä tonneja');
+      assert.ok(r.kuormakirja.lastirajaKg >= r.kalusto.minT * 1000 && r.kuormakirja.lastirajaKg <= r.kalusto.maxT * 1000);
+      for (const e of r.elementit) {
+        const raja = tehdas === 'seina' ? S.seina : S.laatta;
+        assert.ok(e.painoKg >= raja.minKg && e.painoKg <= raja.maxKg, `paino ${e.painoKg}`);
+      }
+      if (tehdas === 'seina') {
+        const [a, b, c, d] = r.elementit.map((e) => e.painoKg);
+        const erot = [a + b - c - d, a + c - b - d, a + d - b - c].map(Math.abs);
+        assert.ok(Math.min(...erot) <= S.painoeroMaxKg, 'jokin jako täyttää painoerorajan');
+      }
+    }
+  }
+});
+
+test('jono: saapumisväli 90 s, lyhenee 5 s per kuorma, vähintään 40 s', () => {
+  const peli = P.uusiPeli('seina', 1);
+  assert.equal(P.saapumisvaliS(peli), 90);
+  peli.valmiitKuormia = 3;
+  assert.equal(P.saapumisvaliS(peli), 75);
+  peli.valmiitKuormia = 50;
+  assert.equal(P.saapumisvaliS(peli), 40);
+});
+
+test('peli loppuu, kun jonossa on 4 rekkaa', () => {
+  const peli = P.uusiPeli('seina', 1);
+  for (let s = 0; s < 90 * 4 + 1; s++) P.paivita(peli, 1);
+  assert.equal(peli.jono.length, 4);
+  assert.equal(peli.ohi, true);
+});
+
+test('kiroilu alkaa 60 s odotuksen jälkeen', () => {
+  const peli = P.uusiPeli('seina', 1);
+  P.paivita(peli, 0);
+  P.paivita(peli, 59);
+  assert.equal(P.kiroileeko(peli, peli.laituri), false);
+  P.paivita(peli, 1);
+  assert.equal(P.kiroileeko(peli, peli.laituri), true);
+});
+
+test('pisteet: kuorma 100 p + 1 p per sekunti alle 60 s, virhe -10 p', () => {
+  assert.equal(P.laskeKuormanPisteet(20), 140);
+  assert.equal(P.laskeKuormanPisteet(75), 100);
+  const peli = P.uusiPeli('seina', 1);
+  P.paivita(peli, 0);
+  const vieras = peli.varasto.find((e) => !peli.laituri.kuormakirja.elementit.includes(e.tunnus));
+  P.nosta(peli, vieras.tunnus);
+  assert.equal(P.laskeKoukusta(peli, 'rekka', 2).ok, false);
+  assert.equal(peli.pisteet, -10);
+  assert.equal(peli.koukku.tunnus, vieras.tunnus, 'elementti palaa koukkuun');
+});
+
+function lastaaOikein(peli, alue) {
+  const kohdeTila = () => (alue === 'rekka' ? peli.kuormatila : peli.alusta.tila);
+  const kirjaNyt = alue === 'rekka' ? peli.laituri.kuormakirja : peli.alusta.kuormakirja;
+  const el = kirjaNyt.elementit.map((t) => peli.varasto.find((e) => e.tunnus === t));
+  // Etsi jako, jossa vasemman (1, 3) ja oikean (2, 4) parin painoero on enintään 2,0 t.
+  const jaot = [[0, 1, 2, 3], [0, 2, 1, 3], [0, 3, 1, 2]];
+  const [a, b, c, d] = jaot.find(([a, b, c, d]) =>
+    Math.abs(el[a].painoKg + el[b].painoKg - el[c].painoKg - el[d].painoKg) <= S.painoeroMaxKg);
+  for (const [e, p] of [[el[c], 2], [el[a], 1], [el[d], 4], [el[b], 3]]) {
+    assert.equal(P.nosta(peli, e.tunnus), true);
+    const r = P.laskeKoukusta(peli, alue, p);
+    assert.equal(r.ok, true, r.syy);
+  }
+  return kohdeTila();
+}
+
+test('valmis rekka lähtee 2 s kuluttua ja seuraava ajaa laiturille', () => {
+  const peli = P.uusiPeli('seina', 3);
+  P.paivita(peli, 0);
+  P.paivita(peli, 95); // toinen rekka jonoon
+  const eka = peli.laituri.rekkari;
+  lastaaOikein(peli, 'rekka');
+  assert.equal(peli.valmiitKuormia, 1);
+  P.paivita(peli, 1);
+  assert.equal(peli.laituri.rekkari, eka);
+  P.paivita(peli, 1.1);
+  assert.notEqual(peli.laituri.rekkari, eka);
+});
+
+test('vetomestari: valmis alusta siirtyy rekkaan ilman nosturia', () => {
+  const peli = P.uusiPeli('seina', 5);
+  P.paivita(peli, 0);
+  const tuleva = peli.tulevat[0].kuormakirja.numero;
+  assert.equal(P.haeAlusta(peli, tuleva).ok, true);
+  assert.equal(P.haeAlusta(peli, peli.tulevat[1].kuormakirja.numero).ok, false, 'yksi alusta kerrallaan');
+  lastaaOikein(peli, 'alusta');
+  assert.equal(P.vieAlustaValmiskuormiin(peli).ok, true);
+  lastaaOikein(peli, 'rekka');
+  P.paivita(peli, 90); // ensimmäinen lähtee, tuleva saapuu ja saa alustan
+  assert.equal(peli.laituri.kuormakirja.numero, tuleva);
+  assert.notEqual(peli.laituri.lahteeS, null);
+  assert.equal(peli.valmiitKuormia, 2);
+});

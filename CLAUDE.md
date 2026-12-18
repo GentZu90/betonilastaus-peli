@@ -9,9 +9,9 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 - Pelin ajonaikaiset kirjastot: ei yhtään; peli kirjoitetaan pelkällä HTML:llä, CSS:llä ja JavaScriptillä.
 - Kehitysriippuvuutena saa käyttää vain Playwrightia: `npm init -y && npm i -D playwright && npx playwright install chromium`.
 - Aja projekti: avaa `index.html` selaimessa tai aja `python3 -m http.server 8000` ja avaa `http://localhost:8000`.
-- Aja sääntötestit: `node --test testit/` (Noden oma testiajuri).
+- Aja sääntötestit: `node --test "testit/*.test.js"` (Noden oma testiajuri).
 - Aja selaintarkistus: `node testit/selain-tarkistus.mjs` (Playwright + Chromium headless-tilassa).
-- Tiedostot `index.html`, `peli.js` (pelilogiikka ja `SAANNOT`), `testit/selain-tarkistus.mjs` ja kansio `testit/` ovat repon juuressa ja luodaan ensimmäisessä toteutustyössä.
+- Tiedostot: `index.html` (sivu), `peli.js` (pelilogiikka ja `SAANNOT`, ei DOM-viittauksia), `kayttoliittyma.js` (näkymä ja kosketus), `tyyli.css` ja kansio `testit/`.
 
 ## Kovat säännöt (ei poikkeuksia)
 1. Kaikki pelaajalle näkyvä teksti, koodikommentit ja commit-viestit kirjoitetaan suomeksi.
@@ -86,7 +86,7 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 ## Älä tee näin
 - Älä suunnittele käyttöliittymää hiirelle tai näppäimistölle, vaan kosketukselle puhelimen pystynäytöllä.
 - Älä keksi uusia pelisääntöjä tai numeroita, vaan merkitse puuttuva kohta `[KYSYTTÄVÄ: ...]` ja jatka työtä.
-- Älä käytä oikeiden yritysten logoja tai tuotemerkkejä pelin grafiikassa, vaan omia yleisiä kuvia.
+- Älä kopioi oikeita logoja pelin grafiikkaan, vaan kirjoita yrityksen nimi PARMA CONSOLIS tekstinä rekkojen kylkiin ja yläpalkkiin.
 
 ## Työtapa
 - Tee yksinkertaisin ratkaisu, joka täyttää vaatimuksen — ei enempää.
@@ -97,7 +97,7 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 ## Valmiin määritelmä
 Työ on valmis vasta kun:
 1. `node testit/selain-tarkistus.mjs` avaa `index.html`:n 390 × 844 px -koossa ja tulostaa: konsolivirheitä 0 ja `scrollWidth` enintään 390.
-2. Jokaisella uudella tai muutetulla pelisäännöllä on testi kansiossa `testit/`, ja `node --test testit/` menee läpi.
+2. Jokaisella uudella tai muutetulla pelisäännöllä on testi kansiossa `testit/`, ja `node --test "testit/*.test.js"` menee läpi.
 3. Lopputulos vastaa pyyntöä kohta kohdalta.
 4. Muutokset on commitoitu ja pushattu työhaaraan.
 Raportoi vain työ, jonka voit osoittaa todisteella. Kerro lopputulos ensin, sitten miten se syntyi.
