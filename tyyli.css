@@ -1,8 +1,9 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; overflow-x: hidden; }
 body {
+  background: linear-gradient(#dfe9f3, #f4f7fb);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background: #e9ecef; color: #1d2733; font-size: 15px;
+  color: #1d2733; font-size: 15px; min-height: 100vh;
   -webkit-tap-highlight-color: transparent;
 }
 body.valahdys { animation: punainen 0.45s; }
@@ -18,6 +19,25 @@ button:disabled { opacity: 0.45; }
 button.iso { display: block; width: 100%; margin-top: 10px; font-size: 18px; font-weight: 600; background: #1f3a5f; color: #fff; border: none; }
 button.pieni { font-size: 13px; padding: 4px 10px; margin-top: 6px; }
 .hiljainen { color: #7a8794; }
+
+/* Joulu */
+.lumisade { position: fixed; inset: 0; pointer-events: none; z-index: 20; overflow: hidden; }
+.lumisade span { position: absolute; top: -20px; color: #fff; text-shadow: 0 0 2px #8fb3d9; animation: sataa linear infinite; }
+@keyframes sataa { to { transform: translateY(110vh) rotate(360deg); } }
+.jouluvalot { display: flex; justify-content: space-between; margin: 0 -8px; padding: 0 6px; height: 10px; }
+.jouluvalot i { width: 8px; height: 10px; border-radius: 50% 50% 40% 40%; animation: vilkku 1.2s infinite alternate; }
+.jouluvalot i:nth-child(4n+1) { background: #e53935; }
+.jouluvalot i:nth-child(4n+2) { background: #fbc02d; animation-delay: 0.3s; }
+.jouluvalot i:nth-child(4n+3) { background: #43a047; animation-delay: 0.6s; }
+.jouluvalot i:nth-child(4n) { background: #1e88e5; animation-delay: 0.9s; }
+@keyframes vilkku { from { opacity: 0.35; } to { opacity: 1; box-shadow: 0 0 6px currentColor; } }
+.joulutoivotus { color: #b71c1c; font-weight: 700; margin-top: 0; }
+.rekka-svg .tonttulakki { fill: #d32f2f; }
+.rekka-svg .lakin-reuna, .rekka-svg .lakin-tupsu { fill: #fff; }
+.laituriValinta { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 14px; }
+.laituriValinta button { flex: 1; font-weight: 600; }
+.laituriValinta button.valittu { background: #b71c1c; color: #fff; border-color: #b71c1c; }
+.laiturinro { background: #1f3a5f; color: #fff; border-radius: 6px; padding: 0 6px; font-size: 12px; }
 
 /* Alkuvalikko */
 .alku { text-align: center; margin-top: 16px; padding: 18px 14px; }
@@ -89,7 +109,7 @@ button.pieni { font-size: 13px; padding: 4px 10px; margin-top: 6px; }
 .painot.yli { color: #b00020; font-weight: 700; }
 
 /* Nosturi */
-.koukku { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; position: sticky; top: 38px; z-index: 4; }
+.koukku { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; position: sticky; top: 60px; z-index: 4; }
 .koukku.taynna { background: #fff6dc; border: 2px solid #f0a500; }
 .koukku .pieni { margin-top: 0; margin-left: auto; }
 

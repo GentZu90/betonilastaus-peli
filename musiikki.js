@@ -98,5 +98,34 @@
     if (konteksti) konteksti.suspend();
   }
 
-  window.Musiikki = { kaynnista, pysayta, soiko: () => paalla };
+  // Äänitehosteet: kuskin murina ja rekan tööttäys.
+  function mutina() {
+    if (!konteksti || !paalla) return;
+    const alku = konteksti.currentTime + 0.05;
+    const osc = konteksti.createOscillator();
+    const suodin = konteksti.createBiquadFilter();
+    const vahvistus = konteksti.createGain();
+    osc.type = 'sawtooth';
+    suodin.type = 'lowpass';
+    suodin.frequency.value = 500;
+    // Mutina: matala ääni, jonka korkeus nykii kuin puhe.
+    [110, 95, 125, 90, 115, 85, 100].forEach((f, i) => osc.frequency.setValueAtTime(f, alku + i * 0.12));
+    vahvistus.gain.setValueAtTime(0, alku);
+    vahvistus.gain.linearRampToValueAtTime(VOIMAKKUUS * 2, alku + 0.05);
+    vahvistus.gain.setValueAtTime(VOIMAKKUUS * 2, alku + 0.75);
+    vahvistus.gain.linearRampToValueAtTime(0, alku + 0.9);
+    osc.connect(suodin).connect(vahvistus).connect(konteksti.destination);
+    osc.start(alku);
+    osc.stop(alku + 0.95);
+  }
+
+  function tootti(kerrat = 2) {
+    if (!konteksti || !paalla) return;
+    const alku = konteksti.currentTime + 0.05;
+    for (let k = 0; k < kerrat; k++) {
+      for (const f of [311, 370]) savel(f, alku + k * 0.4, 0.28, 'square', VOIMAKKUUS * 1.2);
+    }
+  }
+
+  window.Musiikki = { kaynnista, pysayta, soiko: () => paalla, mutina, tootti };
 })();
