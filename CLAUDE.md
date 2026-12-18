@@ -6,7 +6,7 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 ## Pino ja työkalut
 - Kieli/alusta: HTML, CSS ja JavaScript selaimessa, ilman käännösvaihetta.
 - Ensisijainen laite: puhelin pystyasennossa, ohjaus kosketuksella; testikoko 390 × 844 px.
-- Pelin ajonaikaiset kirjastot: [KYSYTTÄVÄ: saako käyttää pelikirjastoa (esim. Phaser), vai pelkkä HTML/JS ilman kirjastoja?]
+- Pelin ajonaikaiset kirjastot: ei yhtään; peli kirjoitetaan pelkällä HTML:llä, CSS:llä ja JavaScriptillä.
 - Kehitysriippuvuutena saa käyttää vain Playwrightia: `npm init -y && npm i -D playwright && npx playwright install chromium`.
 - Aja projekti: avaa `index.html` selaimessa tai aja `python3 -m http.server 8000` ja avaa `http://localhost:8000`.
 - Aja sääntötestit: `node --test testit/` (Noden oma testiajuri).
@@ -27,7 +27,8 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 - Ruudun yläreunassa näkyy lastattavan rekan kuormakirja: kuorman numero, rekan rekisterinumero ja lastattavien elementtien tunnukset.
 - Varastossa on paljon elementtejä, ja pelaaja hakee kuormakirjan elementit nosturilla.
 - Peli arpoo kuormakirjan aina niin, että se mahtuu rekan lastirajaan ja painoeroraja 2,0 t on saavutettavissa.
-- Rekan lavan paikkamäärä: [KYSYTTÄVÄ: montako seinäalustaa tai ontelolaattapinoa rekkaan mahtuu, ja miten pinot jakautuvat vasemmalle ja oikealle?]
+- Seinätehtaalla rekkaan mahtuu yksi alusta (paikat 1–4).
+- Ontelolaattatehtaalla rekassa on kaksi pinoa rinnakkain, vasen ja oikea.
 - Kuorma on valmis, kun jokainen kuormakirjan elementti on kyydissä eikä kyydissä ole muita elementtejä.
 
 ### Kalusto ja painorajat (Suomen lainsäädäntö)
@@ -37,7 +38,7 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 | Täysperävaunuyhdistelmä (7–8 akselia) | 64–68 t | 42–46 t |
 | Raskas yhdistelmä (9+ akselia) | 76 t | 50–53 t |
 - Kuorman paino ei saa ylittää rekan lastin enimmäispainoa.
-- Yksittäisen rekan lastiraja: [KYSYTTÄVÄ: arvotaanko kalustotyypin välistä vai käytetäänkö välin alarajaa?]
+- Jokaisen rekan lastiraja arvotaan sen kalustotyypin välistä täysinä tonneina ja näytetään kuormakirjassa.
 - Valmiin kuorman vasemman ja oikean puolen painoero saa olla enintään 2,0 t; välivaiheissa sitä ei tarkisteta.
 - Elementin kuljetuskorkeus on enintään 3,3 m.
 
@@ -67,11 +68,11 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 ### Jono, pisteet ja häviö
 - Kuljettaja alkaa kiroilla puhekuplassa, kun hän on odottanut 60 s.
 - Peli loppuu, kun jonossa odottaa 4 rekkaa yhtä aikaa.
-- Rekkojen saapumisväli ja kalustotyyppien osuudet: [KYSYTTÄVÄ: montako sekuntia rekkojen välillä, ja nopeutuuko tahti pelin edetessä?]
-- Valmis rekka lähtee: [KYSYTTÄVÄ: heti automaattisesti vai pelaajan kuittauksesta?]
-- Virheen seuraus: [KYSYTTÄVÄ: pistemenetys, elementti palautetaan varastoon vai jokin muu?]
-- Jokaisesta valmiista kuormasta saa pisteitä, ja nopeasta lastauksesta lisäpisteitä.
-- Pisteiden määrät: [KYSYTTÄVÄ: montako pistettä kuormasta ja miten nopeusbonus lasketaan?]
+- Ensimmäinen saapumisväli on 90 s, ja se lyhenee 5 s jokaisen valmiin kuorman jälkeen, kuitenkin vähintään 40 s:iin.
+- Kalustotyypit arvotaan osuuksin: puoliperävaunu 60 %, täysperävaunu 30 %, raskas yhdistelmä 10 %.
+- Valmis rekka lähtee automaattisesti 2 s viimeisen elementin jälkeen, ja jonon seuraava rekka ajaa lastauspaikalle.
+- Virheellisesti laskettu tai kuormakirjaan kuulumaton elementti palaa nosturin koukkuun, ruutu välähtää punaisena ja pelaaja menettää 10 pistettä.
+- Valmiista kuormasta saa 100 pistettä ja lisäksi 1 pisteen jokaisesta sekunnista, jonka rekan odotusaika jäi alle 60 s:n.
 
 ## Näin täällä tehdään
 - Kaikki pelin numerot (painot, ajat, rajat) ovat yhdessä `SAANNOT`-vakio-oliossa tiedoston `peli.js` alussa, eivät hajallaan koodissa.
