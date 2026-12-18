@@ -85,6 +85,7 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 - Valmiista kuormasta saa 100 pistettä ja lisäksi 1 pisteen jokaisesta sekunnista, jonka rekan odotusaika jäi alle 60 s:n.
 
 ## Näin täällä tehdään
+- Jokaisessa julkaisussa kasvatetaan versionumeroa samaksi kolmessa paikassa: `versio.json`, `index.html`:n `VERSIO`-muuttuja ja `?v=`-liitteet, jotta puhelin ei näytä vanhaa välimuistiversiota.
 - Kaikki pelin numerot (painot, ajat, rajat) ovat yhdessä `SAANNOT`-vakio-oliossa tiedoston `peli.js` alussa, eivät hajallaan koodissa.
 - Muuttujien ja funktioiden nimet kirjoitetaan suomeksi ilman ääkkösiä (ä → a, ö → o).
 - Painot tallennetaan kilogrammoina kokonaislukuina ja näytetään pelaajalle tonneina yhdellä desimaalilla.
