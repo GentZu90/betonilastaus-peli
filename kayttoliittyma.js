@@ -219,7 +219,7 @@
     if (!peli) return;
     juuri.innerHTML = `
       <header class="ylapalkki"><span class="logo-teksti">${esc(S.yritys)}</span>
-        <span>${peli.tehdas === 'seina' ? 'Seinätehdas' : 'Ontelolaattatehdas'}</span>
+        <span>${peli.tehdas === 'seina' ? 'Seinätehdas' : 'Ontelotehdas'}</span>
         <span>⏱ ${aika(peli.aikaS)}</span><b>${peli.pisteet} p</b>
         <button class="aani" data-toiminto="musiikki" aria-label="Äänet päälle tai pois">${musiikkiHaluttu ? '🔊' : '🔇'}</button></header>
       <div class="jouluvalot" aria-hidden="true">${'<i></i>'.repeat(18)}</div>

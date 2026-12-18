@@ -11,8 +11,8 @@
     ],
     painoeroMaxKg: 2000,
     kuljetuskorkeusMaxMm: 3300,
-    seina: { minKg: 5000, maxKg: 11000, lastausjarjestys: [2, 1, 4, 3], vasen: [1, 3], oikea: [2, 4] },
-    laatta: { minKg: 2000, maxKg: 8000, minPituusMm: 3000, maxPituusMm: 12000, korkeusMm: 270,
+    seina: { tunnusalut: ['V', 'SK', 'SKE', 'AS', 'AN'], minKg: 5000, maxKg: 11000, lastausjarjestys: [2, 1, 4, 3], vasen: [1, 3], oikea: [2, 4] },
+    laatta: { minKg: 2000, maxKg: 8000, minPituusMm: 3000, maxPituusMm: 12000, tyypit: ['P20', 'P27', 'P32', 'P37', 'P40', 'P50'],
       pinoMaxKpl: 4, pinoMaxKorkeusMm: 3000, pankkoMaxEtaisyysMm: 300 },
     kiroiluRajaS: 60,
     jonoMaksimi: 4,
@@ -62,13 +62,14 @@
 
   // --- Elementit ---
   let tunnusLaskuri = 1000;
-  function uusiTunnus(etuliite) { tunnusLaskuri += 1; return `${etuliite}-${tunnusLaskuri}`; }
+  // Numero on aina nelinumeroinen (1001–9999) ja alkaa alusta, kun 9999 täyttyy.
+  function uusiTunnus(etuliite) { tunnusLaskuri = tunnusLaskuri >= 9999 ? 1001 : tunnusLaskuri + 1; return `${etuliite}-${tunnusLaskuri}`; }
 
   function arvoSeinaelementti(arpa, painoKg) {
     const julkisivu = arpa() < 0.4;
     const paino = painoKg ?? arpa.kokonais(SAANNOT.seina.minKg / 100, SAANNOT.seina.maxKg / 100) * 100;
     return {
-      tunnus: uusiTunnus(julkisivu ? 'J' : 'V'),
+      tunnus: uusiTunnus(arpa.valitse(SAANNOT.seina.tunnusalut)),
       laji: 'seina',
       tyyppi: julkisivu ? 'Julkisivu' : 'Väliseinä',
       painoKg: paino,
@@ -87,13 +88,14 @@
   function arvoLaatta(arpa, pituusMm, kavennettu) {
     const L = SAANNOT.laatta;
     const pituus = pituusMm ?? arpa.kokonais(L.minPituusMm / 100, L.maxPituusMm / 100) * 100;
+    const tyyppi = arpa.valitse(L.tyypit);
     return {
-      tunnus: uusiTunnus('OL'),
+      tunnus: uusiTunnus(tyyppi),
       laji: 'laatta',
       tyyppi: kavennettu ? 'Kavennettu ontelolaatta' : 'Ontelolaatta',
       painoKg: laatanPaino(pituus),
       pituusMm: pituus,
-      korkeusMm: L.korkeusMm,
+      korkeusMm: Number(tyyppi.slice(1)) * 10, // P27 = 270 mm paksu laatta
       kavennettu: !!kavennettu,
     };
   }
@@ -157,7 +159,7 @@
       const pino = tila.pinot[kohde];
       if (!pino) return { ok: false, syy: 'Valitse vasen tai oikea pino.' };
       if (pino.length >= L.pinoMaxKpl) return { ok: false, syy: `Pinossa on jo ${L.pinoMaxKpl} laattaa.` };
-      if ((pino.length + 1) * L.korkeusMm > L.pinoMaxKorkeusMm) return { ok: false, syy: 'Pino nousee yli 3 m.' };
+      if (pino.reduce((s, e) => s + e.korkeusMm, 0) + elementti.korkeusMm > L.pinoMaxKorkeusMm) return { ok: false, syy: 'Pino nousee yli 3 m.' };
       const alla = pino[pino.length - 1];
       if (alla && alla.kavennettu) return { ok: false, syy: 'Kavennetun laatan päälle ei saa lastata.' };
       if (alla && (elementti.pituusMm > alla.pituusMm || elementti.painoKg > alla.painoKg)) {
