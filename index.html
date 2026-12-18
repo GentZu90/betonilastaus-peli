@@ -9,6 +9,7 @@
     // Välimuistin ohitus: jos palvelimella on uudempi versio, ladataan sivu uudelleen sen versionumerolla.
     (function () {
       var VERSIO = '11';
+      if (location.protocol === 'file:') return;
       fetch('versio.json', { cache: 'no-store' }).then(function (v) { return v.json(); }).then(function (tieto) {
         if (tieto.versio && tieto.versio !== VERSIO && location.search.indexOf('v=' + tieto.versio) < 0) {
           location.replace(location.pathname + '?v=' + tieto.versio);
