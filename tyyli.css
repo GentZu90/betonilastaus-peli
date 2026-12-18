@@ -1,0 +1,107 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; overflow-x: hidden; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: #e9ecef; color: #1d2733; font-size: 15px;
+  -webkit-tap-highlight-color: transparent;
+}
+body.valahdys { animation: punainen 0.45s; }
+@keyframes punainen { 0% { background: #e9ecef; } 30% { background: #f4a3a3; } 100% { background: #e9ecef; } }
+
+#sovellus { max-width: 480px; margin: 0 auto; padding: 0 8px 24px; }
+h1 { margin: 4px 0 8px; font-size: 32px; }
+h2 { font-size: 14px; margin: 0 0 6px; text-transform: uppercase; letter-spacing: 0.04em; color: #44546a; }
+h2 small { text-transform: none; letter-spacing: 0; font-weight: normal; margin-left: 6px; }
+section { background: #fff; border-radius: 12px; padding: 10px; margin-top: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+button { font: inherit; min-height: 44px; min-width: 44px; border-radius: 10px; border: 1px solid #b8c2cc; background: #f8f9fa; color: inherit; cursor: pointer; touch-action: manipulation; }
+button:disabled { opacity: 0.45; }
+button.iso { display: block; width: 100%; margin-top: 10px; font-size: 18px; font-weight: 600; background: #1f3a5f; color: #fff; border: none; }
+button.pieni { font-size: 13px; padding: 4px 10px; margin-top: 6px; }
+.hiljainen { color: #7a8794; }
+
+/* Alkuvalikko */
+.alku { text-align: center; margin-top: 16px; padding: 18px 14px; }
+.alku-yritys, .logo-teksti { font-weight: 800; letter-spacing: 0.12em; color: #1f3a5f; }
+.alku-yritys { font-size: 20px; }
+.alku .rekka-svg { width: 100%; max-width: 360px; margin: 8px auto; display: block; }
+.ohje { text-align: left; margin-top: 14px; }
+.ohje li { margin: 4px 0; }
+
+/* Yläpalkki ja kuormakirja */
+.ylapalkki { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  background: #1f3a5f; color: #fff; padding: 8px 10px; margin: 0 -8px; font-size: 14px; }
+.ylapalkki .logo-teksti { color: #fff; font-size: 12px; }
+.kuormakirja { background: #fffbe6; border: 2px solid #e0c35a; border-radius: 12px; padding: 8px 10px; margin-top: 8px; }
+.kuormakirja.tyhja { text-align: center; color: #7a6a20; }
+.kk-rivi { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.kk-elementit { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.kk-elementit span { font-family: ui-monospace, monospace; font-size: 13px; padding: 2px 6px; border-radius: 6px; background: #fff; border: 1px solid #d6c98e; }
+.kk-elementit span.kyydissa { background: #c9f0d0; border-color: #4caf50; text-decoration: line-through; }
+.viesti { min-height: 22px; margin-top: 6px; text-align: center; font-weight: 600; font-size: 14px; }
+.viesti.virhe { color: #b00020; }
+.viesti.ok { color: #1b7a32; }
+
+/* Jono */
+.jonorivi { display: flex; gap: 6px; overflow-x: auto; padding-top: 22px; }
+.jonorekka { position: relative; flex: 0 0 auto; width: 112px; text-align: center; }
+.jonorekka .rekka-svg { width: 112px; }
+.jono-tiedot { font-size: 12px; }
+.kupla { position: absolute; top: -22px; left: 50%; transform: translateX(-50%); background: #fff; border: 2px solid #b00020; color: #b00020;
+  border-radius: 12px; padding: 1px 8px; font-weight: 800; font-size: 13px; white-space: nowrap; animation: heilu 0.6s infinite alternate; z-index: 2; }
+@keyframes heilu { from { transform: translateX(-50%) rotate(-4deg); } to { transform: translateX(-50%) rotate(4deg); } }
+
+/* Rekka */
+.rekka-svg .peravaunu { fill: #dfe6ee; stroke: #1f3a5f; stroke-width: 2; }
+.rekka-svg .yritysteksti { fill: #1f3a5f; font-weight: 800; letter-spacing: 0.08em; font-family: system-ui, sans-serif; }
+.rekka-svg .ohjaamo { fill: #1f3a5f; }
+.rekka-svg .ikkuna { fill: #a9d1f2; }
+.rekka-svg .rekkari-tausta { fill: #fff; stroke: #333; stroke-width: 0.8; }
+.rekka-svg .rekkari { fill: #111; font-weight: 700; font-family: ui-monospace, monospace; }
+.rekka-svg .pyora { fill: #222; }
+.laiturirekka { position: relative; padding-top: 20px; }
+.laiturirekka .rekka-svg { width: 100%; }
+.laituri.lahtee .laiturirekka { animation: lahto 2s ease-in forwards; }
+@keyframes lahto { to { transform: translateX(120%); } }
+
+/* Seinäalusta: paikat 3 1 2 4 */
+.seinaalusta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+.paikka { min-height: 86px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px;
+  border: 2px dashed #9aa7b4; background: #f1f4f7; font-size: 12px; }
+.paikka .paikkanro { font-size: 20px; font-weight: 800; color: #44546a; }
+.paikka.seuraava { border: 3px solid #f0a500; background: #fff6dc; }
+.paikka.taysi { border-style: solid; background: #cfd8e3; }
+.paikka b { font-family: ui-monospace, monospace; font-size: 12px; }
+
+/* Ontelolaattapinot */
+.laattalava { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+.pino-sarake { display: flex; flex-direction: column; }
+.pino { min-height: 140px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; padding: 6px 4px;
+  border: 2px dashed #9aa7b4; background: #f1f4f7; }
+.laatta { position: relative; height: 20px; background: #b9c3cd; border: 1px solid #6c7a89; border-radius: 3px; font-size: 10px; font-family: ui-monospace, monospace;
+  display: flex; align-items: center; justify-content: center; min-width: 60%; max-width: 100%; }
+.laatta.kavennettu { background: #e7d3a8; }
+.pankko { position: absolute; bottom: -4px; width: 6px; height: 4px; background: #8b5a2b; }
+.pankko.v { left: 6px; } .pankko.o { right: 6px; }
+.painot { margin-top: 6px; font-size: 13px; text-align: center; color: #44546a; }
+.painot.yli { color: #b00020; font-weight: 700; }
+
+/* Nosturi */
+.koukku { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; position: sticky; top: 38px; z-index: 4; }
+.koukku.taynna { background: #fff6dc; border: 2px solid #f0a500; }
+.koukku .pieni { margin-top: 0; margin-left: auto; }
+
+/* Varasto */
+.ruudukko { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.elementti { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 6px; text-align: left; min-height: 64px; background: #eef1f4; }
+.elementti b { font-family: ui-monospace, monospace; font-size: 13px; }
+.elementti small { font-size: 11px; color: #5b6875; }
+.elementti.laji-laatta { background: #f2efe8; }
+
+/* Vetomestari */
+.valinta { display: block; width: 100%; margin-top: 6px; text-align: left; padding: 6px 10px; }
+.valmis { font-size: 12px; }
+
+/* Loppu */
+.loppu { position: fixed; inset: 0; background: rgba(20, 30, 45, 0.7); display: flex; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
+.loppu-kortti { background: #fff; border-radius: 16px; padding: 20px; text-align: center; width: 100%; max-width: 360px; }
+.isot-pisteet { font-size: 40px; font-weight: 800; margin: 6px 0; }
