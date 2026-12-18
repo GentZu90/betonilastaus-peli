@@ -1,0 +1,425 @@
+// Betonilastaus-pelin logiikka. Ei DOM-viittauksia, jotta säännöt voidaan testata Nodella.
+(function (juuri) {
+  'use strict';
+
+  const SAANNOT = {
+    yritys: 'PARMA CONSOLIS',
+    kalusto: [
+      { nimi: 'Puoliperävaunuyhdistelmä', lyhyt: 'Puoliperävaunu', minT: 26, maxT: 36, osuus: 0.6 },
+      { nimi: 'Täysperävaunuyhdistelmä', lyhyt: 'Täysperävaunu', minT: 42, maxT: 46, osuus: 0.3 },
+      { nimi: 'Raskas yhdistelmä', lyhyt: 'Raskas yhdistelmä', minT: 50, maxT: 53, osuus: 0.1 },
+    ],
+    painoeroMaxKg: 2000,
+    kuljetuskorkeusMaxMm: 3300,
+    seina: { minKg: 5000, maxKg: 11000, lastausjarjestys: [2, 1, 4, 3], vasen: [1, 3], oikea: [2, 4] },
+    laatta: { minKg: 2000, maxKg: 8000, minPituusMm: 3000, maxPituusMm: 12000, korkeusMm: 270,
+      pinoMaxKpl: 4, pinoMaxKorkeusMm: 3000, pankkoMaxEtaisyysMm: 300 },
+    kiroiluRajaS: 60,
+    jonoMaksimi: 4,
+    saapumisvaliAlkuS: 90,
+    saapumisvaliLyheneeS: 5,
+    saapumisvaliMinS: 40,
+    lahtoViiveS: 2,
+    virhePisteet: -10,
+    kuormaPisteet: 100,
+    nopeusbonusRajaS: 60,
+    varastonHamayksia: 8,
+  };
+
+  // --- Satunnaisuus (siemenellinen, jotta testit ovat toistettavia) ---
+  function luoArpoja(siemen) {
+    let s = (siemen >>> 0) || 1;
+    const arvo = () => {
+      s = (s + 0x6d2b79f5) >>> 0;
+      let t = s;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    arvo.kokonais = (min, max) => min + Math.floor(arvo() * (max - min + 1));
+    arvo.valitse = (lista) => lista[Math.floor(arvo() * lista.length)];
+    return arvo;
+  }
+
+  const KIRJAIMET = 'ABCEFGHIJKLMNOPRSTUVXYZ';
+  function arvoRekkari(arpa) {
+    let k = '';
+    for (let i = 0; i < 3; i++) k += KIRJAIMET[arpa.kokonais(0, KIRJAIMET.length - 1)];
+    return `${k}-${arpa.kokonais(100, 999)}`;
+  }
+
+  function arvoKalusto(arpa) {
+    let x = arpa();
+    for (const k of SAANNOT.kalusto) {
+      if (x < k.osuus) return k;
+      x -= k.osuus;
+    }
+    return SAANNOT.kalusto[0];
+  }
+
+  // --- Elementit ---
+  let tunnusLaskuri = 1000;
+  function uusiTunnus(etuliite) { tunnusLaskuri += 1; return `${etuliite}-${tunnusLaskuri}`; }
+
+  function arvoSeinaelementti(arpa, painoKg) {
+    const julkisivu = arpa() < 0.4;
+    const paino = painoKg ?? arpa.kokonais(SAANNOT.seina.minKg / 100, SAANNOT.seina.maxKg / 100) * 100;
+    return {
+      tunnus: uusiTunnus(julkisivu ? 'J' : 'V'),
+      laji: 'seina',
+      tyyppi: julkisivu ? 'Julkisivu' : 'Väliseinä',
+      painoKg: paino,
+      korkeusMm: arpa.kokonais(28, 33) * 100,
+      ovi: arpa() < 0.5,
+      ikkuna: julkisivu && arpa() < 0.7,
+    };
+  }
+
+  function laatanPaino(pituusMm) {
+    const L = SAANNOT.laatta;
+    const suhde = (pituusMm - L.minPituusMm) / (L.maxPituusMm - L.minPituusMm);
+    return Math.round((L.minKg + suhde * (L.maxKg - L.minKg)) / 100) * 100;
+  }
+
+  function arvoLaatta(arpa, pituusMm, kavennettu) {
+    const L = SAANNOT.laatta;
+    const pituus = pituusMm ?? arpa.kokonais(L.minPituusMm / 100, L.maxPituusMm / 100) * 100;
+    return {
+      tunnus: uusiTunnus('OL'),
+      laji: 'laatta',
+      tyyppi: kavennettu ? 'Kavennettu ontelolaatta' : 'Ontelolaatta',
+      painoKg: laatanPaino(pituus),
+      pituusMm: pituus,
+      korkeusMm: L.korkeusMm,
+      kavennettu: !!kavennettu,
+    };
+  }
+
+  // --- Kuormatila: seinäalusta (paikat 1–4) tai kaksi laattapinoa ---
+  function luoKuormatila(tehdas) {
+    if (tehdas === 'seina') return { tehdas, paikat: { 1: null, 2: null, 3: null, 4: null } };
+    return { tehdas, pinot: { vasen: [], oikea: [] } };
+  }
+
+  function kuormatilanElementit(tila) {
+    if (tila.tehdas === 'seina') return Object.values(tila.paikat).filter(Boolean);
+    return [...tila.pinot.vasen, ...tila.pinot.oikea];
+  }
+
+  function puoltenPainot(tila) {
+    let vasen = 0, oikea = 0;
+    if (tila.tehdas === 'seina') {
+      for (const p of SAANNOT.seina.vasen) vasen += tila.paikat[p]?.painoKg ?? 0;
+      for (const p of SAANNOT.seina.oikea) oikea += tila.paikat[p]?.painoKg ?? 0;
+    } else {
+      vasen = tila.pinot.vasen.reduce((a, e) => a + e.painoKg, 0);
+      oikea = tila.pinot.oikea.reduce((a, e) => a + e.painoKg, 0);
+    }
+    return { vasen, oikea, ero: Math.abs(vasen - oikea), yhteensa: vasen + oikea };
+  }
+
+  function seuraavaSeinapaikka(tila) {
+    return SAANNOT.seina.lastausjarjestys.find((p) => !tila.paikat[p]) ?? null;
+  }
+
+  // Tarkistaa, voiko elementin laskea kohteeseen (paikka 1–4 tai 'vasen'/'oikea').
+  // Palauttaa { ok: true } tai { ok: false, syy }.
+  function tarkistaLasku(tila, kuormakirja, elementti, kohde) {
+    if (!kuormakirja.elementit.includes(elementti.tunnus)) {
+      return { ok: false, syy: `${elementti.tunnus} ei kuulu tähän kuormaan.` };
+    }
+    if (kuormatilanElementit(tila).some((e) => e.tunnus === elementti.tunnus)) {
+      return { ok: false, syy: `${elementti.tunnus} on jo kyydissä.` };
+    }
+    if (elementti.korkeusMm > SAANNOT.kuljetuskorkeusMaxMm) {
+      return { ok: false, syy: 'Elementti on liian korkea kuljetukseen.' };
+    }
+    const kuormaKg = puoltenPainot(tila).yhteensa + elementti.painoKg;
+    if (kuormaKg > kuormakirja.lastirajaKg) {
+      return { ok: false, syy: 'Lastiraja ylittyy.' };
+    }
+    let uusi;
+    if (tila.tehdas === 'seina') {
+      const seuraava = seuraavaSeinapaikka(tila);
+      if (Number(kohde) !== seuraava) {
+        return { ok: false, syy: `Väärä järjestys: seuraavaksi lastataan paikka ${seuraava}.` };
+      }
+      uusi = { ...tila, paikat: { ...tila.paikat, [seuraava]: elementti } };
+    } else {
+      const L = SAANNOT.laatta;
+      const pino = tila.pinot[kohde];
+      if (!pino) return { ok: false, syy: 'Valitse vasen tai oikea pino.' };
+      if (pino.length >= L.pinoMaxKpl) return { ok: false, syy: `Pinossa on jo ${L.pinoMaxKpl} laattaa.` };
+      if ((pino.length + 1) * L.korkeusMm > L.pinoMaxKorkeusMm) return { ok: false, syy: 'Pino nousee yli 3 m.' };
+      const alla = pino[pino.length - 1];
+      if (alla && alla.kavennettu) return { ok: false, syy: 'Kavennetun laatan päälle ei saa lastata.' };
+      if (alla && (elementti.pituusMm > alla.pituusMm || elementti.painoKg > alla.painoKg)) {
+        return { ok: false, syy: 'Pidempi ja raskaampi laatta kuuluu alemmaksi.' };
+      }
+      uusi = { ...tila, pinot: { ...tila.pinot, [kohde]: [...pino, elementti] } };
+    }
+    // Painoero tarkistetaan vasta valmiista kuormasta.
+    if (kuormatilanElementit(uusi).length === kuormakirja.elementit.length
+        && puoltenPainot(uusi).ero > SAANNOT.painoeroMaxKg) {
+      return { ok: false, syy: 'Puolten painoero ylittää 2,0 t.' };
+    }
+    return { ok: true, tila: uusi };
+  }
+
+  function onValmis(tila, kuormakirja) {
+    const kyydissa = kuormatilanElementit(tila).map((e) => e.tunnus).sort();
+    const lista = [...kuormakirja.elementit].sort();
+    return kyydissa.length === lista.length && kyydissa.every((t, i) => t === lista[i])
+      && puoltenPainot(tila).ero <= SAANNOT.painoeroMaxKg;
+  }
+
+  // Nostaa viimeksi lasketun elementin takaisin koukkuun ilman pistemenetystä.
+  function nostaViimeinen(tila) {
+    if (tila.tehdas === 'seina') {
+      const jarj = SAANNOT.seina.lastausjarjestys;
+      const p = [...jarj].reverse().find((x) => tila.paikat[x]);
+      if (!p) return null;
+      return { elementti: tila.paikat[p], tila: { ...tila, paikat: { ...tila.paikat, [p]: null } } };
+    }
+    return null;
+  }
+
+  function nostaPinosta(tila, puoli) {
+    const pino = tila.pinot?.[puoli];
+    if (!pino || pino.length === 0) return null;
+    return { elementti: pino[pino.length - 1], tila: { ...tila, pinot: { ...tila.pinot, [puoli]: pino.slice(0, -1) } } };
+  }
+
+  // --- Kuormakirjan arvonta: aina toteutettavissa rajojen sisällä ---
+  function arvoSeinakuorma(arpa, rajaKg) {
+    const S = SAANNOT.seina;
+    for (let yritys = 0; yritys < 500; yritys++) {
+      const p = () => arpa.kokonais(S.minKg / 100, S.maxKg / 100) * 100;
+      const a = p(), b = p(), c = p();
+      const d = a + b - c + arpa.kokonais(-15, 15) * 100;
+      if (d < S.minKg || d > S.maxKg) continue;
+      if (a + b + c + d > rajaKg) continue;
+      return [a, b, c, d].map((kg) => arvoSeinaelementti(arpa, kg));
+    }
+    return [5000, 5000, 5000, 5000].map((kg) => arvoSeinaelementti(arpa, kg));
+  }
+
+  function arvoLaattakuorma(arpa, rajaKg) {
+    const L = SAANNOT.laatta;
+    for (let yritys = 0; yritys < 500; yritys++) {
+      const pino = () => {
+        const n = arpa.kokonais(2, L.pinoMaxKpl);
+        const pituudet = Array.from({ length: n }, () => arpa.kokonais(L.minPituusMm / 100, L.maxPituusMm / 100) * 100)
+          .sort((x, y) => y - x);
+        const kavennettu = arpa() < 0.3;
+        return pituudet.map((pit, i) => arvoLaatta(arpa, pit, kavennettu && i === n - 1));
+      };
+      const v = pino(), o = pino();
+      const kg = (l) => l.reduce((s, e) => s + e.painoKg, 0);
+      if (Math.abs(kg(v) - kg(o)) > SAANNOT.painoeroMaxKg) continue;
+      if (kg(v) + kg(o) > rajaKg) continue;
+      return [...v, ...o];
+    }
+    return [arvoLaatta(arpa, 3000), arvoLaatta(arpa, 3000)];
+  }
+
+  let kuormaNumero = 4100;
+  function luoRekka(arpa, tehdas) {
+    const kalusto = arvoKalusto(arpa);
+    const rajaKg = arpa.kokonais(kalusto.minT, kalusto.maxT) * 1000;
+    // Kuormakirjan järjestys sekoitetaan, jotta lista ei paljasta oikeaa lastausjärjestystä.
+    const elementit = sekoita(arpa, tehdas === 'seina' ? arvoSeinakuorma(arpa, rajaKg) : arvoLaattakuorma(arpa, rajaKg));
+    kuormaNumero += 1;
+    return {
+      rekkari: arvoRekkari(arpa),
+      kalusto,
+      kuormakirja: { numero: kuormaNumero, lastirajaKg: rajaKg, elementit: elementit.map((e) => e.tunnus) },
+      elementit,
+    };
+  }
+
+  // --- Pelin tila ja aika ---
+  function sekoita(arpa, lista) {
+    const l = [...lista];
+    for (let i = l.length - 1; i > 0; i--) {
+      const j = Math.floor(arpa() * (i + 1));
+      [l[i], l[j]] = [l[j], l[i]];
+    }
+    return l;
+  }
+
+  function uusiPeli(tehdas, siemen = Date.now()) {
+    const arpa = luoArpoja(siemen);
+    const peli = {
+      tehdas, arpa, aikaS: 0, pisteet: 0, valmiitKuormia: 0, ohi: false,
+      laituri: null, jono: [], tulevat: [], varasto: [], koukku: null,
+      kuormatila: luoKuormatila(tehdas),
+      alusta: null, valmiskuormat: [],
+      seuraavaSaapuminenS: 0, viesti: null, virheita: 0,
+    };
+    for (let i = 0; i < 2; i++) lisaaTuleva(peli);
+    for (let i = 0; i < SAANNOT.varastonHamayksia; i++) {
+      peli.varasto.push(tehdas === 'seina' ? arvoSeinaelementti(arpa) : arvoLaatta(arpa, null, arpa() < 0.2));
+    }
+    peli.varasto = sekoita(arpa, peli.varasto);
+    return peli;
+  }
+
+  function lisaaTuleva(peli) {
+    const rekka = luoRekka(peli.arpa, peli.tehdas);
+    peli.tulevat.push(rekka);
+    // Elementit ilmestyvät varastoon jo ennen rekkaa, jotta alustaa voi lastata ennakkoon.
+    peli.varasto = sekoita(peli.arpa, [...peli.varasto, ...rekka.elementit]);
+  }
+
+  function saapumisvaliS(peli) {
+    return Math.max(SAANNOT.saapumisvaliMinS,
+      SAANNOT.saapumisvaliAlkuS - SAANNOT.saapumisvaliLyheneeS * peli.valmiitKuormia);
+  }
+
+  function odotusS(peli, rekka) { return peli.aikaS - rekka.saapuiS; }
+  function kiroileeko(peli, rekka) { return odotusS(peli, rekka) >= SAANNOT.kiroiluRajaS; }
+
+  function laskeKuormanPisteet(odotus) {
+    return SAANNOT.kuormaPisteet + Math.max(0, Math.floor(SAANNOT.nopeusbonusRajaS - odotus));
+  }
+
+  function siirraLaiturille(peli) {
+    if (peli.laituri || peli.jono.length === 0) return;
+    const rekka = peli.jono.shift();
+    rekka.lahteeS = null;
+    peli.laituri = rekka;
+    peli.kuormatila = luoKuormatila(peli.tehdas);
+  }
+
+  // Valmis alusta siirtyy laiturin rekkaan ilman nosturivaihetta.
+  function siirraValmisAlusta(peli) {
+    const rekka = peli.laituri;
+    if (!rekka || rekka.lahteeS != null) return;
+    const i = peli.valmiskuormat.findIndex((a) => a.kuormaNumero === rekka.kuormakirja.numero);
+    if (i < 0 || kuormatilanElementit(peli.kuormatila).length > 0) return;
+    peli.kuormatila = peli.valmiskuormat[i].tila;
+    peli.valmiskuormat.splice(i, 1);
+    merkitseValmiiksi(peli);
+  }
+
+  function merkitseValmiiksi(peli) {
+    const rekka = peli.laituri;
+    if (!rekka || rekka.lahteeS != null) return;
+    rekka.lahteeS = peli.aikaS + SAANNOT.lahtoViiveS;
+    const saadut = laskeKuormanPisteet(odotusS(peli, rekka));
+    peli.pisteet += saadut;
+    peli.valmiitKuormia += 1;
+    peli.viesti = { teksti: `Kuorma ${rekka.kuormakirja.numero} valmis! +${saadut}`, laji: 'ok', aikaS: peli.aikaS };
+  }
+
+  function paivita(peli, dtS) {
+    if (peli.ohi) return peli;
+    peli.aikaS += dtS;
+    while (peli.aikaS >= peli.seuraavaSaapuminenS) {
+      const rekka = peli.tulevat.shift();
+      rekka.saapuiS = peli.seuraavaSaapuminenS;
+      peli.jono.push(rekka);
+      lisaaTuleva(peli);
+      peli.seuraavaSaapuminenS += saapumisvaliS(peli);
+    }
+    if (peli.laituri && peli.laituri.lahteeS != null && peli.aikaS >= peli.laituri.lahteeS) {
+      const lahtenyt = new Set(peli.laituri.kuormakirja.elementit);
+      peli.varasto = peli.varasto.filter((e) => !lahtenyt.has(e.tunnus));
+      peli.laituri = null;
+    }
+    siirraLaiturille(peli);
+    siirraValmisAlusta(peli);
+    if (peli.jono.length >= SAANNOT.jonoMaksimi) peli.ohi = true;
+    return peli;
+  }
+
+  // --- Pelaajan toiminnot ---
+  function nosta(peli, tunnus) {
+    if (peli.ohi || peli.koukku) return false;
+    const e = peli.varasto.find((x) => x.tunnus === tunnus);
+    if (!e || onKuormassa(peli, tunnus)) return false;
+    peli.koukku = e;
+    return true;
+  }
+
+  function onKuormassa(peli, tunnus) {
+    const tilat = [peli.kuormatila, peli.alusta?.tila, ...peli.valmiskuormat.map((a) => a.tila)].filter(Boolean);
+    return tilat.some((t) => kuormatilanElementit(t).some((e) => e.tunnus === tunnus));
+  }
+
+  function laskeKoukusta(peli, kohdeAlue, kohde) {
+    if (!peli.koukku) return { ok: false, syy: 'Koukussa ei ole elementtiä.' };
+    let tila, kirja;
+    if (kohdeAlue === 'rekka') {
+      if (!peli.laituri) return { ok: false, syy: 'Laiturilla ei ole rekkaa.' };
+      if (peli.laituri.lahteeS != null) return { ok: false, syy: 'Rekka on jo lähdössä.' };
+      tila = peli.kuormatila; kirja = peli.laituri.kuormakirja;
+    } else {
+      if (!peli.alusta) return { ok: false, syy: 'Hae ensin alusta vetomestarilla.' };
+      tila = peli.alusta.tila; kirja = peli.alusta.kuormakirja;
+    }
+    const tulos = tarkistaLasku(tila, kirja, peli.koukku, kohde);
+    if (!tulos.ok) {
+      peli.pisteet += SAANNOT.virhePisteet;
+      peli.virheita += 1;
+      peli.viesti = { teksti: `${tulos.syy} ${SAANNOT.virhePisteet} p`, laji: 'virhe', aikaS: peli.aikaS };
+      return tulos;
+    }
+    peli.koukku = null;
+    if (kohdeAlue === 'rekka') {
+      peli.kuormatila = tulos.tila;
+      if (onValmis(peli.kuormatila, kirja)) merkitseValmiiksi(peli);
+    } else {
+      peli.alusta.tila = tulos.tila;
+    }
+    return { ok: true };
+  }
+
+  function palautaKoukusta(peli) { peli.koukku = null; }
+
+  function nostaTakaisin(peli, kohdeAlue, puoli) {
+    if (peli.koukku) return false;
+    const onRekka = kohdeAlue === 'rekka';
+    if (onRekka && (!peli.laituri || peli.laituri.lahteeS != null)) return false;
+    const tila = onRekka ? peli.kuormatila : peli.alusta?.tila;
+    if (!tila) return false;
+    const tulos = tila.tehdas === 'seina' ? nostaViimeinen(tila) : nostaPinosta(tila, puoli);
+    if (!tulos) return false;
+    if (onRekka) peli.kuormatila = tulos.tila; else peli.alusta.tila = tulos.tila;
+    peli.koukku = tulos.elementti;
+    return true;
+  }
+
+  // Vetomestari hakee tyhjän alustan tulevaa tai jonossa odottavaa kuormaa varten.
+  function haeAlusta(peli, kuormaNumero) {
+    if (peli.alusta) return { ok: false, syy: 'Lastattavana on jo alusta.' };
+    const rekka = [...peli.jono, ...peli.tulevat].find((r) => r.kuormakirja.numero === kuormaNumero);
+    if (!rekka) return { ok: false, syy: 'Kuormaa ei löydy.' };
+    if (peli.valmiskuormat.some((a) => a.kuormaNumero === kuormaNumero)) return { ok: false, syy: 'Kuorma on jo valmiina.' };
+    peli.alusta = { kuormaNumero, kuormakirja: rekka.kuormakirja, tila: luoKuormatila(peli.tehdas) };
+    return { ok: true };
+  }
+
+  function vieAlustaValmiskuormiin(peli) {
+    const a = peli.alusta;
+    if (!a) return { ok: false, syy: 'Ei alustaa.' };
+    if (!onValmis(a.tila, a.kuormakirja)) return { ok: false, syy: 'Alustan kuorma on kesken.' };
+    peli.valmiskuormat.push(a);
+    peli.alusta = null;
+    return { ok: true };
+  }
+
+  function seuraavaKohde(tila) {
+    return tila.tehdas === 'seina' ? seuraavaSeinapaikka(tila) : null;
+  }
+
+  const api = {
+    SAANNOT, luoArpoja, luoRekka, luoKuormatila, tarkistaLasku, onValmis, puoltenPainot,
+    seuraavaSeinapaikka, seuraavaKohde, nostaViimeinen, nostaPinosta, arvoSeinaelementti, arvoLaatta,
+    uusiPeli, paivita, nosta, laskeKoukusta, palautaKoukusta, nostaTakaisin, haeAlusta,
+    vieAlustaValmiskuormiin, odotusS, kiroileeko, laskeKuormanPisteet, saapumisvaliS, kuormatilanElementit,
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else juuri.Peli = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
