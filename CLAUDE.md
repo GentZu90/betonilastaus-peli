@@ -35,6 +35,7 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 - Ontelolaattatehtaalla rekassa on kaksi pinoa rinnakkain, vasen ja oikea.
 - Pelaaja valitsee yläreunasta 1 tai 2 lastauspaikkaa; kahdella paikalla kaksi rekkaa lastataan yhtä aikaa.
 - Lastauspaikkoja voi vähentää vain, kun poistuva paikka on tyhjä.
+- Kahdella lastauspaikalla rekkojen saapumisväli on 15 s lyhyempi (alaraja 40 s pysyy).
 - Kuorma on valmis, kun jokainen kuormakirjan elementti on kyydissä eikä kyydissä ole muita elementtejä.
 
 ### Kalusto ja painorajat (Suomen lainsäädäntö)

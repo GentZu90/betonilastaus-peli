@@ -275,3 +275,14 @@ test('Hyrylässä varastossa on tuplasti kuormaan kuulumattomia elementtejä', (
     assert.equal(ylimaaraiset(hyryla), 16);
   }
 });
+
+test('kaksi lastauspaikkaa lyhentää saapumisväliä 15 s', () => {
+  const peli = P.uusiPeli('seina', 1, 2);
+  assert.equal(P.saapumisvaliS(peli), 55);
+  peli.valmiitKuormia = 2;
+  assert.equal(P.saapumisvaliS(peli), 45);
+  peli.valmiitKuormia = 3;
+  assert.equal(P.saapumisvaliS(peli), 40, 'alaraja 40 s');
+  const yksi = P.uusiPeli('seina', 1, 1);
+  assert.equal(P.saapumisvaliS(yksi), 70);
+});
