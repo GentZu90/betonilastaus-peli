@@ -36,6 +36,8 @@ button.pieni { font-size: 13px; padding: 4px 10px; margin-top: 6px; }
 .kk-rivi { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
 .kk-elementit { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .kk-elementit span { font-family: ui-monospace, monospace; font-size: 13px; padding: 2px 6px; border-radius: 6px; background: #fff; border: 1px solid #d6c98e; }
+.kk-elementit i { font-style: normal; font-weight: 800; color: #1f3a5f; }
+.kk-selite { font-size: 11px; color: #7a6a20; margin-top: 4px; }
 .kk-elementit span.kyydissa { background: #c9f0d0; border-color: #4caf50; text-decoration: line-through; }
 .viesti { min-height: 22px; margin-top: 6px; text-align: center; font-weight: 600; font-size: 14px; }
 .viesti.virhe { color: #b00020; }

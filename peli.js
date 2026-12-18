@@ -128,6 +128,10 @@
     if (!kuormakirja.elementit.includes(elementti.tunnus)) {
       return { ok: false, syy: `${elementti.tunnus} ei kuulu tähän kuormaan.` };
     }
+    const ohje = kuormakirja.sijainnit?.[elementti.tunnus];
+    if (ohje && ohje !== String(kohde)) {
+      return { ok: false, syy: `Lastausohjeen mukaan ${elementti.tunnus} kuuluu ${tila.tehdas === 'seina' ? `paikkaan ${ohje}` : `${ohje}aan pinoon`}.` };
+    }
     if (kuormatilanElementit(tila).some((e) => e.tunnus === elementti.tunnus)) {
       return { ok: false, syy: `${elementti.tunnus} on jo kyydissä.` };
     }
@@ -218,22 +222,32 @@
       const kg = (l) => l.reduce((s, e) => s + e.painoKg, 0);
       if (Math.abs(kg(v) - kg(o)) > SAANNOT.painoeroMaxKg) continue;
       if (kg(v) + kg(o) > rajaKg) continue;
-      return [...v, ...o];
+      return Object.assign([...v, ...o], { vasenLkm: v.length });
     }
-    return [arvoLaatta(arpa, 3000), arvoLaatta(arpa, 3000)];
+    return Object.assign([arvoLaatta(arpa, 3000), arvoLaatta(arpa, 3000)], { vasenLkm: 1 });
   }
 
   let kuormaNumero = 4100;
   function luoRekka(arpa, tehdas) {
     const kalusto = arvoKalusto(arpa);
     const rajaKg = arpa.kokonais(kalusto.minT, kalusto.maxT) * 1000;
-    // Kuormakirjan järjestys sekoitetaan, jotta lista ei paljasta oikeaa lastausjärjestystä.
-    const elementit = sekoita(arpa, tehdas === 'seina' ? arvoSeinakuorma(arpa, rajaKg) : arvoLaattakuorma(arpa, rajaKg));
+    // Lastausohje: kuormakirja kertoo jokaisen elementin paikan, joten lastarin ei tarvitse laskea painojakaumaa.
+    // Kuormakirjan järjestys on lastausjärjestys.
+    let elementit;
+    const sijainnit = {};
+    if (tehdas === 'seina') {
+      const [a, b, c, d] = arvoSeinakuorma(arpa, rajaKg); // a, b vasemmalle; c, d oikealle
+      const paikat = { 2: c, 1: a, 4: d, 3: b };
+      elementit = SAANNOT.seina.lastausjarjestys.map((p) => { sijainnit[paikat[p].tunnus] = String(p); return paikat[p]; });
+    } else {
+      elementit = arvoLaattakuorma(arpa, rajaKg);
+      elementit.forEach((e, i) => { sijainnit[e.tunnus] = i < elementit.vasenLkm ? 'vasen' : 'oikea'; });
+    }
     kuormaNumero += 1;
     return {
       rekkari: arvoRekkari(arpa),
       kalusto,
-      kuormakirja: { numero: kuormaNumero, lastirajaKg: rajaKg, elementit: elementit.map((e) => e.tunnus) },
+      kuormakirja: { numero: kuormaNumero, lastirajaKg: rajaKg, elementit: elementit.map((e) => e.tunnus), sijainnit },
       elementit,
     };
   }

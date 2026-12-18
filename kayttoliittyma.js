@@ -60,6 +60,16 @@
       </section>`;
   }
 
+  // Lastausohje: elementit lastausjärjestyksessä ja kunkin paikka (seinät) tai pino (laatat).
+  function lastausohje(kirja, kyydissa) {
+    const kohde = (tun) => {
+      const s = kirja.sijainnit?.[tun];
+      return s === 'vasen' ? 'V' : s === 'oikea' ? 'O' : s;
+    };
+    return `<div class="kk-elementit">${kirja.elementit.map((tun) => `<span data-kk="${esc(tun)}" class="${kyydissa.has(tun) ? 'kyydissa' : ''}"><i>${esc(kohde(tun) ?? '')}</i> ${esc(tun)}</span>`).join('')}</div>
+      <div class="kk-selite">${peli.tehdas === 'seina' ? 'Lastaa listan järjestyksessä vasemmalta oikealle; numero on alustan paikka.' : 'Lastaa listan järjestyksessä; V = vasen pino, O = oikea pino.'}</div>`;
+  }
+
   function kuormakirjaHtml() {
     const r = peli.laituri;
     if (!r) {
@@ -69,7 +79,7 @@
     const kyydissa = new Set(P.kuormatilanElementit(peli.kuormatila).map((e) => e.tunnus));
     return `<div class="kuormakirja">
       <div class="kk-rivi"><b>Kuorma ${r.kuormakirja.numero}</b><span>${esc(r.rekkari)}</span><span>${esc(r.kalusto.lyhyt)}</span><span>raja ${t(r.kuormakirja.lastirajaKg)}</span></div>
-      <div class="kk-elementit">${r.kuormakirja.elementit.map((tun) => `<span class="${kyydissa.has(tun) ? 'kyydissa' : ''}">${esc(tun)}</span>`).join('')}</div>
+      ${lastausohje(r.kuormakirja, kyydissa)}
     </div>`;
   }
 
@@ -143,7 +153,7 @@
       const valmis = P.onValmis(a.tila, a.kuormakirja);
       const kyydissa = new Set(P.kuormatilanElementit(a.tila).map((e) => e.tunnus));
       sisalto = `<div class="kk-rivi"><b>Alusta kuormalle ${a.kuormaNumero}</b><span>raja ${t(a.kuormakirja.lastirajaKg)}</span></div>
-        <div class="kk-elementit">${a.kuormakirja.elementit.map((tun) => `<span class="${kyydissa.has(tun) ? 'kyydissa' : ''}">${esc(tun)}</span>`).join('')}</div>
+        ${lastausohje(a.kuormakirja, kyydissa)}
         ${kuormatilaHtml(a.tila, 'alusta', a.kuormakirja)}
         <button class="iso" data-toiminto="vie-alusta" ${valmis ? '' : 'disabled'}>🚜 Vie valmiskuormien alueelle</button>`;
     } else if (valitsemassaAlustaa) {
