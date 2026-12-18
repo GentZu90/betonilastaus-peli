@@ -33,6 +33,7 @@
     ],
     hyrylaVarastoKerroin: 2,
     laituriVaihtoehdot: [1, 2],
+    kaksiLaituriaVahennysS: 15,
     musiikkiTempoAlkuBpm: 160,
     musiikkiKiihtyyBpmPerS: 2,
   };
@@ -326,7 +327,8 @@
 
   function saapumisvaliS(peli) {
     return Math.max(SAANNOT.saapumisvaliMinS,
-      (peli.alkuvaliS ?? SAANNOT.saapumisvaliAlkuS) - SAANNOT.saapumisvaliLyheneeS * peli.valmiitKuormia);
+      (peli.alkuvaliS ?? SAANNOT.saapumisvaliAlkuS) - SAANNOT.saapumisvaliLyheneeS * peli.valmiitKuormia
+      - (peli.laiturit.length > 1 ? SAANNOT.kaksiLaituriaVahennysS : 0));
   }
 
   // Musiikki kiihtyy samassa tahdissa kuin rekkojen saapumisväli lyhenee.
