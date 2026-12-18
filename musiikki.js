@@ -50,12 +50,38 @@
     }
   }
 
+  // iPhonen äänetön-kytkin mykistää Web Audion, ellei sivulla soi samaan aikaan <audio>-elementti.
+  // Siksi soitetaan hiljaista silmukkaa, joka vaihtaa äänen toistotilaan.
+  let hiljainen = null;
+  function hiljainenWav() {
+    const naytteita = 4410;
+    const puskuri = new ArrayBuffer(44 + naytteita * 2);
+    const v = new DataView(puskuri);
+    const kirjoita = (kohta, teksti) => { for (let i = 0; i < teksti.length; i++) v.setUint8(kohta + i, teksti.charCodeAt(i)); };
+    kirjoita(0, 'RIFF'); v.setUint32(4, 36 + naytteita * 2, true); kirjoita(8, 'WAVE');
+    kirjoita(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 44100, true); v.setUint32(28, 88200, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    kirjoita(36, 'data'); v.setUint32(40, naytteita * 2, true);
+    return URL.createObjectURL(new Blob([puskuri], { type: 'audio/wav' }));
+  }
+
   // Puhelimessa ääni saa alkaa vasta käyttäjän napautuksesta, joten käynnistys kutsutaan napautuksen käsittelijästä.
   function kaynnista() {
     const Konteksti = window.AudioContext || window.webkitAudioContext;
     if (!Konteksti) return;
+    if (!hiljainen) {
+      hiljainen = new Audio(hiljainenWav());
+      hiljainen.loop = true;
+      hiljainen.setAttribute('playsinline', '');
+    }
+    hiljainen.play().catch(() => {});
     if (!konteksti) konteksti = new Konteksti();
     konteksti.resume();
+    // Lyhyt hiljainen puskuri avaa iOS:n äänen heti napautuksen aikana.
+    const avaus = konteksti.createBufferSource();
+    avaus.buffer = konteksti.createBuffer(1, 1, 22050);
+    avaus.connect(konteksti.destination);
+    avaus.start(0);
     if (paalla) return;
     paalla = true;
     indeksi = 0;
@@ -68,6 +94,7 @@
   function pysayta() {
     paalla = false;
     clearInterval(ajastin);
+    if (hiljainen) hiljainen.pause();
     if (konteksti) konteksti.suspend();
   }
 

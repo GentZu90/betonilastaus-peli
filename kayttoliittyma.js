@@ -231,7 +231,7 @@
         musiikkiHaluttu = !musiikkiHaluttu;
         if (window.Musiikki) { if (musiikkiHaluttu) window.Musiikki.kaynnista(); else window.Musiikki.pysayta(); }
         break;
-      case 'valikko': peli = null; if (window.Musiikki) window.Musiikki.pysayta(); alkuvalikko(); return;
+      case 'valikko': peli = null; alkuvalikko(); return;
       case 'nosta': P.nosta(peli, d.tunnus); break;
       case 'palauta': P.palautaKoukusta(peli); break;
       case 'laske': {
@@ -257,6 +257,15 @@
       piirra();
     }
   }
+
+  // Musiikki soi oletuksena: se käynnistyy ensimmäisestä napautuksesta missä tahansa, koska selain ei salli ääntä ennen sitä.
+  function ensimmainenNapautus() {
+    if (musiikkiHaluttu && window.Musiikki) window.Musiikki.kaynnista();
+    document.removeEventListener('touchend', ensimmainenNapautus);
+    document.removeEventListener('click', ensimmainenNapautus);
+  }
+  document.addEventListener('touchend', ensimmainenNapautus);
+  document.addEventListener('click', ensimmainenNapautus);
 
   alkuvalikko();
   setInterval(silmukka, 1000);
