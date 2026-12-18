@@ -11,7 +11,7 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 - Aja projekti: avaa `index.html` selaimessa tai aja `python3 -m http.server 8000` ja avaa `http://localhost:8000`.
 - Aja sääntötestit: `node --test "testit/*.test.js"` (Noden oma testiajuri).
 - Aja selaintarkistus: `node testit/selain-tarkistus.mjs` (Playwright + Chromium headless-tilassa).
-- Tiedostot: `index.html` (sivu), `peli.js` (pelilogiikka ja `SAANNOT`, ei DOM-viittauksia), `kayttoliittyma.js` (näkymä ja kosketus), `musiikki.js` (joulumusiikki Web Audiolla), `tyyli.css` ja kansio `testit/`.
+- Tiedostot: `index.html` (sivu), `peli.js` (pelilogiikka ja `SAANNOT`, ei DOM-viittauksia), `kayttoliittyma.js` (näkymä ja kosketus), `musiikki.js` (joulumusiikki ja äänitehosteet Web Audiolla), `tyyli.css` ja kansio `testit/`.
 
 ## Kovat säännöt (ei poikkeuksia)
 1. Kaikki pelaajalle näkyvä teksti, koodikommentit ja commit-viestit kirjoitetaan suomeksi.
@@ -31,6 +31,8 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 - Lastausohjeesta poikkeava paikka tai pino on virhe.
 - Seinätehtaalla rekkaan mahtuu yksi alusta (paikat 1–4).
 - Ontelolaattatehtaalla rekassa on kaksi pinoa rinnakkain, vasen ja oikea.
+- Pelaaja valitsee yläreunasta 1 tai 2 lastauspaikkaa; kahdella paikalla kaksi rekkaa lastataan yhtä aikaa.
+- Lastauspaikkoja voi vähentää vain, kun poistuva paikka on tyhjä.
 - Kuorma on valmis, kun jokainen kuormakirjan elementti on kyydissä eikä kyydissä ole muita elementtejä.
 
 ### Kalusto ja painorajat (Suomen lainsäädäntö)
@@ -68,7 +70,8 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 - Lastattavana voi olla yksi alusta kerrallaan.
 
 ### Jono, pisteet ja häviö
-- Kuljettaja alkaa kiroilla puhekuplassa, kun hän on odottanut 60 s.
+- Kuljettaja alkaa kiroilla puhekuplassa, kun hän on odottanut 60 s, ja hänestä kuuluu mutinaa kiroilun alkaessa ja 20 s välein.
+- Valmis rekka tööttää kahdesti lähtiessään.
 - Peli loppuu, kun jonossa odottaa 4 rekkaa yhtä aikaa.
 - Ensimmäinen saapumisväli on 90 s, ja se lyhenee 5 s jokaisen valmiin kuorman jälkeen, kuitenkin vähintään 40 s:iin.
 - Kalustotyypit arvotaan osuuksin: puoliperävaunu 60 %, täysperävaunu 30 %, raskas yhdistelmä 10 %.

@@ -207,3 +207,30 @@ test('vetomestari: valmis alusta siirtyy rekkaan ilman nosturia', () => {
   assert.notEqual(peli.laituri.lahteeS, null);
   assert.equal(peli.valmiitKuormia, 2);
 });
+
+test('kaksi laituria: kaksi rekkaa lastataan yhtä aikaa', () => {
+  const peli = P.uusiPeli('seina', 11, 2);
+  P.paivita(peli, 0);
+  P.paivita(peli, 91); // toinen rekka saapuu ja ajaa toiselle laiturille
+  assert.ok(peli.laiturit[0].rekka && peli.laiturit[1].rekka);
+  assert.equal(peli.jono.length, 0);
+  const kirja = peli.laiturit[1].rekka.kuormakirja;
+  for (const tunnus of kirja.elementit) {
+    P.nosta(peli, tunnus);
+    assert.equal(P.laskeKoukusta(peli, 'rekka', kirja.sijainnit[tunnus], 1).ok, true);
+  }
+  assert.notEqual(peli.laiturit[1].rekka.lahteeS, null);
+  assert.equal(peli.laiturit[0].rekka.lahteeS, null);
+});
+
+test('laituri voidaan vähentää vain, kun toinen laituri on tyhjä', () => {
+  const peli = P.uusiPeli('seina', 11, 2);
+  P.paivita(peli, 0);
+  P.paivita(peli, 91);
+  assert.equal(P.asetaLaiturit(peli, 1).ok, false);
+  assert.equal(P.asetaLaiturit(peli, 3).ok, false);
+  const peli2 = P.uusiPeli('seina', 11, 1);
+  assert.equal(P.asetaLaiturit(peli2, 2).ok, true);
+  assert.equal(peli2.laiturit.length, 2);
+  assert.equal(P.asetaLaiturit(peli2, 1).ok, true);
+});

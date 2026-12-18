@@ -23,6 +23,9 @@
       <rect x="2" y="${kork * 0.08}" width="${lev * 0.72}" height="${kork * 0.62}" rx="4" class="peravaunu"/>
       <text x="${lev * 0.38}" y="${kork * 0.47}" text-anchor="middle" font-size="${fs}" class="yritysteksti">${esc(S.yritys)}</text>
       <rect x="${lev * 0.75}" y="${kork * 0.2}" width="${lev * 0.23}" height="${kork * 0.5}" rx="5" class="ohjaamo"/>
+      <polygon points="${lev * 0.79},${kork * 0.21} ${lev * 0.95},${kork * 0.21} ${lev * 0.9},${kork * 0.02}" class="tonttulakki"/>
+      <rect x="${lev * 0.78}" y="${kork * 0.17}" width="${lev * 0.18}" height="${kork * 0.06}" rx="2" class="lakin-reuna"/>
+      <circle cx="${lev * 0.9}" cy="${kork * 0.03}" r="${kork * 0.04}" class="lakin-tupsu"/>
       <rect x="${lev * 0.82}" y="${kork * 0.26}" width="${lev * 0.13}" height="${kork * 0.18}" rx="2" class="ikkuna"/>
       <rect x="${lev * 0.77}" y="${kork * 0.52}" width="${lev * 0.19}" height="${kork * 0.14}" rx="1" class="rekkari-tausta"/>
       <text x="${lev * 0.865}" y="${kork * 0.635}" text-anchor="middle" font-size="${fs * 0.62}" class="rekkari">${esc(rekka.rekkari)}</text>
@@ -42,7 +45,8 @@
     juuri.innerHTML = `
       <section class="alku">
         <div class="alku-yritys">${esc(S.yritys)}</div>
-        <h1>Betonilastaus</h1>
+        <h1>🎄 Betonilastaus 🎄</h1>
+        <p class="joulutoivotus">Hyvää joulua lastaamolta!</p>
         <p>Lastaa kuormakirjan elementit rekkaan oikeassa järjestyksessä ennen kuin kuskit menettävät hermonsa.</p>
         ${rekkaSvg({ rekkari: 'PAR-100' }, true)}
         <button class="iso" data-toiminto="aloita" data-tehdas="seina">Seinätehdas</button>
@@ -72,15 +76,25 @@
       <div class="kk-selite">${peli.tehdas === 'seina' ? 'Lastaa listan järjestyksessä vasemmalta oikealle; numero on alustan paikka.' : 'Lastaa listan järjestyksessä; V = vasen pino, O = oikea pino.'}</div>`;
   }
 
+  function laituriValinta() {
+    return `<div class="laituriValinta">Lastauspaikat:
+      ${S.laituriVaihtoehdot.map((n) => `<button class="${peli.laiturit.length === n ? 'valittu' : ''}" data-toiminto="laiturit" data-lkm="${n}">${n} rekka${n > 1 ? 'a' : ''}</button>`).join('')}</div>`;
+  }
+
   function kuormakirjaHtml() {
-    const r = peli.laituri;
+    return peli.laiturit.map((l, nro) => yksiKuormakirja(l, nro)).join('');
+  }
+
+  function yksiKuormakirja(l, nro) {
+    const r = l.rekka;
+    const otsikko = peli.laiturit.length > 1 ? `<span class="laiturinro">Laituri ${nro + 1}</span>` : '';
     if (!r) {
       const seuraava = Math.max(0, peli.seuraavaSaapuminenS - peli.aikaS);
-      return `<div class="kuormakirja tyhja">Laituri vapaana · seuraava rekka ${Math.ceil(seuraava)} s</div>`;
+      return `<div class="kuormakirja tyhja">${otsikko} Laituri vapaana · seuraava rekka ${Math.ceil(seuraava)} s</div>`;
     }
-    const kyydissa = new Set(P.kuormatilanElementit(peli.kuormatila).map((e) => e.tunnus));
+    const kyydissa = new Set(P.kuormatilanElementit(l.tila).map((e) => e.tunnus));
     return `<div class="kuormakirja">
-      <div class="kk-rivi"><b>Kuorma ${r.kuormakirja.numero}</b><span>${esc(r.rekkari)}</span><span>${esc(r.kalusto.lyhyt)}</span><span>raja ${t(r.kuormakirja.lastirajaKg)}</span></div>
+      <div class="kk-rivi">${otsikko}<b>🎄 Kuorma ${r.kuormakirja.numero}</b><span>${esc(r.rekkari)}</span><span>${esc(r.kalusto.lyhyt)}</span><span>raja ${t(r.kuormakirja.lastirajaKg)}</span></div>
       ${lastausohje(r.kuormakirja, kyydissa)}
     </div>`;
   }
@@ -102,43 +116,46 @@
     return `<div class="painot ${yli ? 'yli' : ''}">V ${t(pp.vasen)} · O ${t(pp.oikea)} · ero ${t(pp.ero)} · yht. ${t(pp.yhteensa)}</div>`;
   }
 
-  function seinapaikat(tila, alue) {
+  function seinapaikat(tila, alue, nro) {
     const seuraava = P.seuraavaSeinapaikka(tila);
     // Järjestys vasemmalta oikealle: laita 3, keski 1, keski 2, laita 4.
     return `<div class="seinaalusta">${[3, 1, 2, 4].map((p) => {
       const e = tila.paikat[p];
-      return `<button class="paikka ${p === seuraava ? 'seuraava' : ''} ${e ? 'taysi' : ''}" data-toiminto="laske" data-alue="${alue}" data-kohde="${p}">
+      return `<button class="paikka ${p === seuraava ? 'seuraava' : ''} ${e ? 'taysi' : ''}" data-toiminto="laske" data-alue="${alue}" data-laituri="${nro}" data-kohde="${p}">
         <span class="paikkanro">${p}</span>${e ? `<b>${esc(e.tunnus)}</b><small>${t(e.painoKg)}</small>` : '<small>tyhjä</small>'}</button>`;
     }).join('')}</div>
-    <button class="pieni" data-toiminto="nosta-takaisin" data-alue="${alue}">Nosta viimeisin takaisin</button>`;
+    <button class="pieni" data-toiminto="nosta-takaisin" data-alue="${alue}" data-laituri="${nro}">Nosta viimeisin takaisin</button>`;
   }
 
-  function laattapinot(tila, alue) {
+  function laattapinot(tila, alue, nro) {
     const pino = (puoli, nimi) => {
       const laatat = tila.pinot[puoli];
       return `<div class="pino-sarake">
-        <button class="pino" data-toiminto="laske" data-alue="${alue}" data-kohde="${puoli}">
+        <button class="pino" data-toiminto="laske" data-alue="${alue}" data-laituri="${nro}" data-kohde="${puoli}">
           ${[...laatat].reverse().map((e) => `<div class="laatta ${e.kavennettu ? 'kavennettu' : ''}" style="width:${Math.round((e.pituusMm / S.laatta.maxPituusMm) * 100)}%">
             <span class="pankko v"></span><span class="pankko o"></span>${esc(e.tunnus)} ${m(e.pituusMm)}</div>`).join('')}
           <small>${nimi} ${laatat.length}/${S.laatta.pinoMaxKpl}</small>
         </button>
-        <button class="pieni" data-toiminto="nosta-takaisin" data-alue="${alue}" data-puoli="${puoli}">Nosta päällimmäinen</button>
+        <button class="pieni" data-toiminto="nosta-takaisin" data-alue="${alue}" data-laituri="${nro}" data-puoli="${puoli}">Nosta päällimmäinen</button>
       </div>`;
     };
     return `<div class="laattalava">${pino('vasen', 'Vasen')}${pino('oikea', 'Oikea')}</div>`;
   }
 
-  function kuormatilaHtml(tila, alue, kirja) {
-    return (tila.tehdas === 'seina' ? seinapaikat(tila, alue) : laattapinot(tila, alue)) + painomittari(tila, kirja);
+  function kuormatilaHtml(tila, alue, kirja, nro = 0) {
+    return (tila.tehdas === 'seina' ? seinapaikat(tila, alue, nro) : laattapinot(tila, alue, nro)) + painomittari(tila, kirja);
   }
 
   function laituriHtml() {
-    const r = peli.laituri;
-    if (!r) return '<section class="laituri"><h2>Laituri</h2><p class="hiljainen">Odotetaan rekkaa…</p></section>';
-    const lahtee = r.lahteeS != null;
-    return `<section class="laituri ${lahtee ? 'lahtee' : ''}"><h2>Laituri ${lahtee ? '· valmis, lähtee!' : ''}</h2>
-      <div class="laiturirekka">${kiroilu(r)}${rekkaSvg(r, true)}</div>
-      ${kuormatilaHtml(peli.kuormatila, 'rekka', r.kuormakirja)}</section>`;
+    return peli.laiturit.map((l, nro) => {
+      const nimi = peli.laiturit.length > 1 ? `Laituri ${nro + 1}` : 'Laituri';
+      const r = l.rekka;
+      if (!r) return `<section class="laituri"><h2>${nimi}</h2><p class="hiljainen">Odotetaan rekkaa…</p></section>`;
+      const lahtee = r.lahteeS != null;
+      return `<section class="laituri ${lahtee ? 'lahtee' : ''}"><h2>${nimi} · ${esc(r.rekkari)} ${lahtee ? '· valmis, lähtee! 🎁' : ''}</h2>
+        <div class="laiturirekka">${kiroilu(r)}${rekkaSvg(r, true)}</div>
+        ${kuormatilaHtml(l.tila, 'rekka', r.kuormakirja, nro)}</section>`;
+    }).join('');
   }
 
   function koukkuHtml() {
@@ -172,7 +189,7 @@
   }
 
   function varastoHtml() {
-    const kuormassa = (tun) => [peli.kuormatila, peli.alusta?.tila, ...peli.valmiskuormat.map((a) => a.tila)]
+    const kuormassa = (tun) => [...peli.laiturit.map((l) => l.tila), peli.alusta?.tila, ...peli.valmiskuormat.map((a) => a.tila)]
       .filter(Boolean).some((tl) => P.kuormatilanElementit(tl).some((e) => e.tunnus === tun));
     const ruudut = peli.varasto.filter((e) => !kuormassa(e.tunnus) && peli.koukku?.tunnus !== e.tunnus).map((e) => {
       const lisa = e.laji === 'seina'
@@ -204,8 +221,9 @@
       <header class="ylapalkki"><span class="logo-teksti">${esc(S.yritys)}</span>
         <span>${peli.tehdas === 'seina' ? 'Seinätehdas' : 'Ontelolaattatehdas'}</span>
         <span>⏱ ${aika(peli.aikaS)}</span><b>${peli.pisteet} p</b>
-        <button class="aani" data-toiminto="musiikki" aria-label="Musiikki päälle tai pois">${musiikkiHaluttu ? '🔊' : '🔇'}</button></header>
-      ${kuormakirjaHtml()}${viestiHtml()}${jonoHtml()}${laituriHtml()}${koukkuHtml()}${varastoHtml()}${vetomestariHtml()}${loppuHtml()}`;
+        <button class="aani" data-toiminto="musiikki" aria-label="Äänet päälle tai pois">${musiikkiHaluttu ? '🔊' : '🔇'}</button></header>
+      <div class="jouluvalot" aria-hidden="true">${'<i></i>'.repeat(18)}</div>
+      ${laituriValinta()}${kuormakirjaHtml()}${viestiHtml()}${jonoHtml()}${laituriHtml()}${koukkuHtml()}${varastoHtml()}${vetomestariHtml()}${loppuHtml()}`;
   }
 
   function virheValahdys() {
@@ -235,25 +253,50 @@
       case 'nosta': P.nosta(peli, d.tunnus); break;
       case 'palauta': P.palautaKoukusta(peli); break;
       case 'laske': {
-        const tulos = P.laskeKoukusta(peli, d.alue, d.kohde);
+        const tulos = P.laskeKoukusta(peli, d.alue, d.kohde, Number(d.laituri || 0));
         if (!tulos.ok) virheValahdys();
         break;
       }
-      case 'nosta-takaisin': P.nostaTakaisin(peli, d.alue, d.puoli); break;
+      case 'nosta-takaisin': P.nostaTakaisin(peli, d.alue, d.puoli, Number(d.laituri || 0)); break;
+      case 'laiturit': {
+        const tulos = P.asetaLaiturit(peli, Number(d.lkm));
+        if (!tulos.ok) peli.viesti = { teksti: tulos.syy, laji: 'virhe', aikaS: peli.aikaS };
+        else P.paivita(peli, 0);
+        break;
+      }
       case 'hae-alusta': valitsemassaAlustaa = true; break;
       case 'peru-alusta': valitsemassaAlustaa = false; break;
       case 'valitse-alusta': P.haeAlusta(peli, Number(d.kuorma)); valitsemassaAlustaa = false; break;
       case 'vie-alusta': P.vieAlustaValmiskuormiin(peli); break;
       default: return;
     }
+    aanitapahtumat();
     piirra();
   });
+
+  // Kuskin mutina kiroilun alkaessa (ja 20 s välein) sekä tööttäys, kun valmis rekka lähtee.
+  function aanitapahtumat() {
+    if (!peli || !musiikkiHaluttu || !window.Musiikki) return;
+    for (const l of peli.laiturit) {
+      const r = l.rekka;
+      if (r && r.lahteeS != null && !r.toottasi) { r.toottasi = true; window.Musiikki.tootti(); }
+    }
+    const rekat = [...peli.jono, ...peli.laiturit.map((l) => l.rekka).filter(Boolean)];
+    for (const r of rekat) {
+      if (r.lahteeS == null && P.kiroileeko(peli, r) && (r.mutisiS == null || peli.aikaS - r.mutisiS >= 20)) {
+        r.mutisiS = peli.aikaS;
+        window.Musiikki.mutina();
+        break;
+      }
+    }
+  }
 
   function silmukka() {
     if (peli && !peli.ohi) {
       const nyt = performance.now();
       P.paivita(peli, (nyt - edellinenAika) / 1000);
       edellinenAika = nyt;
+      aanitapahtumat();
       piirra();
     }
   }
@@ -266,6 +309,21 @@
   }
   document.addEventListener('touchend', ensimmainenNapautus);
   document.addEventListener('click', ensimmainenNapautus);
+
+  // Lumisade koko sivun päälle; ei estä napautuksia.
+  const lumi = document.createElement('div');
+  lumi.className = 'lumisade';
+  lumi.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 24; i++) {
+    const hiutale = document.createElement('span');
+    hiutale.textContent = '❄';
+    hiutale.style.left = `${(i * 37) % 100}%`;
+    hiutale.style.animationDuration = `${6 + (i % 5) * 2}s`;
+    hiutale.style.animationDelay = `${-(i * 0.7)}s`;
+    hiutale.style.fontSize = `${10 + (i % 4) * 4}px`;
+    lumi.appendChild(hiutale);
+  }
+  document.body.appendChild(lumi);
 
   alkuvalikko();
   setInterval(silmukka, 1000);

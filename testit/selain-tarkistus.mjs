@@ -30,6 +30,9 @@ for (const tehdas of ['seina', 'laatta']) {
   await sivu.goto(osoite);
   await sivu.click(`[data-toiminto="aloita"][data-tehdas="${tehdas}"]`);
   if (!(await sivu.evaluate(() => window.Musiikki.soiko()))) virheet.push(`${tehdas}: musiikki ei käynnistynyt`);
+  await sivu.evaluate(() => { window.Musiikki.mutina(); window.Musiikki.tootti(); });
+  await sivu.click('[data-toiminto="laiturit"][data-lkm="2"]');
+  if ((await sivu.locator('section.laituri').count()) !== 2) virheet.push(`${tehdas}: toinen laituri ei näy`);
   await sivu.click('[data-toiminto="musiikki"]');
   if (await sivu.evaluate(() => window.Musiikki.soiko())) virheet.push(`${tehdas}: musiikki ei sammunut`);
   // Lastaa kuormakirjan ensimmäinen elementti oikeaan kohteeseen.
