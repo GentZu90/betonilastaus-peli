@@ -103,11 +103,11 @@ test('arvottu kuormakirja on aina toteutettavissa rajojen sisällä', () => {
   }
 });
 
-test('jono: saapumisväli 90 s, lyhenee 5 s per kuorma, vähintään 40 s', () => {
+test('jono: saapumisväli 70 s, lyhenee 5 s per kuorma, vähintään 40 s', () => {
   const peli = P.uusiPeli('seina', 1);
-  assert.equal(P.saapumisvaliS(peli), 90);
+  assert.equal(P.saapumisvaliS(peli), 70);
   peli.valmiitKuormia = 3;
-  assert.equal(P.saapumisvaliS(peli), 75);
+  assert.equal(P.saapumisvaliS(peli), 55);
   peli.valmiitKuormia = 50;
   assert.equal(P.saapumisvaliS(peli), 40);
 });
@@ -233,4 +233,13 @@ test('laituri voidaan vähentää vain, kun toinen laituri on tyhjä', () => {
   assert.equal(P.asetaLaiturit(peli2, 2).ok, true);
   assert.equal(peli2.laiturit.length, 2);
   assert.equal(P.asetaLaiturit(peli2, 1).ok, true);
+});
+
+test('musiikki kiihtyy, kun saapumisväli lyhenee', () => {
+  const peli = P.uusiPeli('seina', 1);
+  assert.equal(P.musiikinTempo(peli), 160);
+  peli.valmiitKuormia = 2; // väli 60 s
+  assert.equal(P.musiikinTempo(peli), 180);
+  peli.valmiitKuormia = 50; // väli 40 s
+  assert.equal(P.musiikinTempo(peli), 220);
 });
