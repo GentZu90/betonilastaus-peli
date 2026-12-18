@@ -277,6 +277,7 @@
   // Kuskin mutina kiroilun alkaessa (ja 20 s välein) sekä tööttäys, kun valmis rekka lähtee.
   function aanitapahtumat() {
     if (!peli || !musiikkiHaluttu || !window.Musiikki) return;
+    window.Musiikki.asetaTempo(P.musiikinTempo(peli));
     for (const l of peli.laiturit) {
       const r = l.rekka;
       if (r && r.lahteeS != null && !r.toottasi) { r.toottasi = true; window.Musiikki.tootti(); }

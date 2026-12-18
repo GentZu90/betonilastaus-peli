@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const TEMPO_BPM = 160;
+  let tempoBpm = 160;
   const VOIMAKKUUS = 0.08;
   const TAAJUUS = { C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.0, A4: 440.0, C3: 130.81, F3: 174.61, G3: 196.0 };
 
@@ -36,7 +36,7 @@
   }
 
   function aikatauluta() {
-    const isku = 60 / TEMPO_BPM;
+    const isku = 60 / tempoBpm;
     while (seuraavaAika < konteksti.currentTime + 0.3) {
       const [nimi, kesto] = MELODIA[indeksi];
       savel(TAAJUUS[nimi], seuraavaAika, kesto * isku, 'triangle', VOIMAKKUUS);
@@ -127,5 +127,7 @@
     }
   }
 
-  window.Musiikki = { kaynnista, pysayta, soiko: () => paalla, mutina, tootti };
+  function asetaTempo(bpm) { tempoBpm = bpm; }
+
+  window.Musiikki = { asetaTempo, kaynnista, pysayta, soiko: () => paalla, mutina, tootti };
 })();

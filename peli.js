@@ -16,7 +16,7 @@
       pinoMaxKpl: 4, pinoMaxKorkeusMm: 3000, pankkoMaxEtaisyysMm: 300 },
     kiroiluRajaS: 60,
     jonoMaksimi: 4,
-    saapumisvaliAlkuS: 90,
+    saapumisvaliAlkuS: 70,
     saapumisvaliLyheneeS: 5,
     saapumisvaliMinS: 40,
     lahtoViiveS: 2,
@@ -25,6 +25,8 @@
     nopeusbonusRajaS: 60,
     varastonHamayksia: 8,
     laituriVaihtoehdot: [1, 2],
+    musiikkiTempoAlkuBpm: 160,
+    musiikkiKiihtyyBpmPerS: 2,
   };
 
   // --- Satunnaisuus (siemenellinen, jotta testit ovat toistettavia) ---
@@ -312,6 +314,12 @@
       SAANNOT.saapumisvaliAlkuS - SAANNOT.saapumisvaliLyheneeS * peli.valmiitKuormia);
   }
 
+  // Musiikki kiihtyy samassa tahdissa kuin rekkojen saapumisväli lyhenee.
+  function musiikinTempo(peli) {
+    return SAANNOT.musiikkiTempoAlkuBpm
+      + SAANNOT.musiikkiKiihtyyBpmPerS * (SAANNOT.saapumisvaliAlkuS - saapumisvaliS(peli));
+  }
+
   function odotusS(peli, rekka) { return peli.aikaS - rekka.saapuiS; }
   function kiroileeko(peli, rekka) { return odotusS(peli, rekka) >= SAANNOT.kiroiluRajaS; }
 
@@ -461,7 +469,7 @@
     SAANNOT, luoArpoja, luoRekka, luoKuormatila, tarkistaLasku, onValmis, puoltenPainot,
     seuraavaSeinapaikka, seuraavaKohde, nostaViimeinen, nostaPinosta, arvoSeinaelementti, arvoLaatta,
     uusiPeli, asetaLaiturit, paivita, nosta, laskeKoukusta, palautaKoukusta, nostaTakaisin, haeAlusta,
-    vieAlustaValmiskuormiin, odotusS, kiroileeko, laskeKuormanPisteet, saapumisvaliS, kuormatilanElementit,
+    vieAlustaValmiskuormiin, odotusS, kiroileeko, laskeKuormanPisteet, saapumisvaliS, musiikinTempo, kuormatilanElementit,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else juuri.Peli = api;
