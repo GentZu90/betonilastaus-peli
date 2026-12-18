@@ -5,12 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1f3a5f">
   <title>Betonilastaus – Parma Consolis</title>
-  <link rel="stylesheet" href="tyyli.css?v=10">
+  <script>
+    // Välimuistin ohitus: jos palvelimella on uudempi versio, ladataan sivu uudelleen sen versionumerolla.
+    (function () {
+      var VERSIO = '11';
+      fetch('versio.json', { cache: 'no-store' }).then(function (v) { return v.json(); }).then(function (tieto) {
+        if (tieto.versio && tieto.versio !== VERSIO && location.search.indexOf('v=' + tieto.versio) < 0) {
+          location.replace(location.pathname + '?v=' + tieto.versio);
+        }
+      }).catch(function () {});
+    })();
+  </script>
+  <link rel="stylesheet" href="tyyli.css?v=11">
 </head>
 <body>
   <main id="sovellus"></main>
-  <script src="peli.js?v=10"></script>
-  <script src="musiikki.js?v=10"></script>
-  <script src="kayttoliittyma.js?v=10"></script>
+  <script src="peli.js?v=11"></script>
+  <script src="musiikki.js?v=11"></script>
+  <script src="kayttoliittyma.js?v=11"></script>
 </body>
 </html>
