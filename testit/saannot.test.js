@@ -141,20 +141,44 @@ test('pisteet: kuorma 100 p + 1 p per sekunti alle 60 s, virhe -10 p', () => {
 });
 
 function lastaaOikein(peli, alue) {
-  const kohdeTila = () => (alue === 'rekka' ? peli.kuormatila : peli.alusta.tila);
   const kirjaNyt = alue === 'rekka' ? peli.laituri.kuormakirja : peli.alusta.kuormakirja;
-  const el = kirjaNyt.elementit.map((t) => peli.varasto.find((e) => e.tunnus === t));
-  // Etsi jako, jossa vasemman (1, 3) ja oikean (2, 4) parin painoero on enintään 2,0 t.
-  const jaot = [[0, 1, 2, 3], [0, 2, 1, 3], [0, 3, 1, 2]];
-  const [a, b, c, d] = jaot.find(([a, b, c, d]) =>
-    Math.abs(el[a].painoKg + el[b].painoKg - el[c].painoKg - el[d].painoKg) <= S.painoeroMaxKg);
-  for (const [e, p] of [[el[c], 2], [el[a], 1], [el[d], 4], [el[b], 3]]) {
-    assert.equal(P.nosta(peli, e.tunnus), true);
-    const r = P.laskeKoukusta(peli, alue, p);
+  // Lastausohje: kuormakirjan järjestys ja sijainnit.
+  for (const tunnus of kirjaNyt.elementit) {
+    assert.equal(P.nosta(peli, tunnus), true);
+    const r = P.laskeKoukusta(peli, alue, kirjaNyt.sijainnit[tunnus]);
     assert.equal(r.ok, true, r.syy);
   }
-  return kohdeTila();
 }
+
+test('lastausohjeen mukaan lastattu kuorma on aina valmis ja sallittu', () => {
+  const arpa = P.luoArpoja(7);
+  for (let i = 0; i < 300; i++) {
+    for (const tehdas of ['seina', 'laatta']) {
+      const r = P.luoRekka(arpa, tehdas);
+      let tila = P.luoKuormatila(tehdas);
+      for (const e of r.elementit) {
+        const tulos = P.tarkistaLasku(tila, r.kuormakirja, e, r.kuormakirja.sijainnit[e.tunnus]);
+        assert.equal(tulos.ok, true, tulos.syy);
+        tila = tulos.tila;
+      }
+      assert.equal(P.onValmis(tila, r.kuormakirja), true);
+    }
+  }
+});
+
+test('lastausohjeesta poikkeava paikka on virhe', () => {
+  const r = P.luoRekka(P.luoArpoja(9), 'seina');
+  const eka = r.elementit[0];
+  assert.equal(r.kuormakirja.sijainnit[eka.tunnus], '2');
+  const k = { ...r.kuormakirja, sijainnit: { ...r.kuormakirja.sijainnit, [eka.tunnus]: '1' } };
+  const tulos = P.tarkistaLasku(P.luoKuormatila('seina'), k, eka, 2);
+  assert.equal(tulos.ok, false);
+  assert.match(tulos.syy, /Lastausohjeen/);
+  const l = P.luoRekka(P.luoArpoja(9), 'laatta');
+  const ekaL = l.elementit[0];
+  const vaara = l.kuormakirja.sijainnit[ekaL.tunnus] === 'vasen' ? 'oikea' : 'vasen';
+  assert.equal(P.tarkistaLasku(P.luoKuormatila('laatta'), l.kuormakirja, ekaL, vaara).ok, false);
+});
 
 test('valmis rekka lähtee 2 s kuluttua ja seuraava ajaa laiturille', () => {
   const peli = P.uusiPeli('seina', 3);

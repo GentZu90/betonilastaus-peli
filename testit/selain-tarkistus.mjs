@@ -30,7 +30,7 @@ for (const tehdas of ['seina', 'laatta']) {
   await sivu.goto(osoite);
   await sivu.click(`[data-toiminto="aloita"][data-tehdas="${tehdas}"]`);
   // Lastaa kuormakirjan ensimmäinen elementti oikeaan kohteeseen.
-  const tunnus = await sivu.evaluate(() => document.querySelector('.kk-elementit span').textContent);
+  const tunnus = await sivu.evaluate(() => document.querySelector('.kk-elementit span').dataset.kk);
   await sivu.click(`[data-toiminto="nosta"][data-tunnus="${tunnus}"]`);
   await sivu.click(tehdas === 'seina' ? '.laituri [data-kohde="2"]' : '.laituri [data-kohde="vasen"]');
   await sivu.click('[data-toiminto="hae-alusta"]');

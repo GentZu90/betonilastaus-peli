@@ -27,6 +27,8 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 - Ruudun yläreunassa näkyy lastattavan rekan kuormakirja: kuorman numero, rekan rekisterinumero ja lastattavien elementtien tunnukset.
 - Varastossa on paljon elementtejä, ja pelaaja hakee kuormakirjan elementit nosturilla.
 - Peli arpoo kuormakirjan aina niin, että se mahtuu rekan lastirajaan ja painoeroraja 2,0 t on saavutettavissa.
+- Kuormakirja on myös lastausohje: se listaa elementit lastausjärjestyksessä ja kertoo kunkin paikan (seinät) tai pinon (laatat), joten lastarin ei tarvitse laskea painojakaumaa.
+- Lastausohjeesta poikkeava paikka tai pino on virhe.
 - Seinätehtaalla rekkaan mahtuu yksi alusta (paikat 1–4).
 - Ontelolaattatehtaalla rekassa on kaksi pinoa rinnakkain, vasen ja oikea.
 - Kuorma on valmis, kun jokainen kuormakirjan elementti on kyydissä eikä kyydissä ole muita elementtejä.
