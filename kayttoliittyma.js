@@ -8,6 +8,7 @@
   let edellinenAika = 0;
   let valitsemassaAlustaa = false;
   let musiikkiHaluttu = true;
+  let valittuTaso = 0;
 
   const t = (kg) => (kg / 1000).toFixed(1).replace('.', ',') + ' t';
   const m = (mm) => (mm / 1000).toFixed(1).replace('.', ',') + ' m';
@@ -49,8 +50,14 @@
         <p class="joulutoivotus">Hyvää joulua lastaamolta!</p>
         <p>Lastaa kuormakirjan elementit rekkaan oikeassa järjestyksessä ennen kuin kuskit menettävät hermonsa.</p>
         ${rekkaSvg({ rekkari: 'PAR-100' }, true)}
+        <div class="tasovalinta">${S.tasot.map((tv, i) => `<button class="${valittuTaso === i ? 'valittu' : ''}" data-toiminto="taso" data-taso="${i}">${esc(tv.nimi)}${tv.alkuvaliVahennysS ? `<small>−${tv.alkuvaliVahennysS} s</small>` : '<small>perus</small>'}</button>`).join('')}</div>
         <button class="iso" data-toiminto="aloita" data-tehdas="seina">Seinätehdas</button>
         <button class="iso" data-toiminto="aloita" data-tehdas="laatta">Ontelolaattatehdas</button>
+        <div class="hyryla">
+          <button class="iso hyryla-nappi" data-toiminto="aloita" data-tehdas="seina" data-hyryla="1">Hyrylä · seinät</button>
+          <button class="iso hyryla-nappi" data-toiminto="aloita" data-tehdas="laatta" data-hyryla="1">Hyrylä · ontelot</button>
+        </div>
+        <p class="hiljainen pienet">Hyrylässä varastossa on tuplasti elementtivaihtoehtoja.</p>
         <details class="ohje"><summary>Näin pelaat</summary>
           <ul>
             <li>Napauta varastosta elementti nosturin koukkuun.</li>
@@ -219,7 +226,7 @@
     if (!peli) return;
     juuri.innerHTML = `
       <header class="ylapalkki"><span class="logo-teksti">${esc(S.yritys)}</span>
-        <span>${peli.tehdas === 'seina' ? 'Seinätehdas' : 'Ontelotehdas'}</span>
+        <span>${peli.hyryla ? 'Hyrylä' : peli.tehdas === 'seina' ? 'Seinätehdas' : 'Ontelotehdas'} · ${esc(peli.taso.nimi)}</span>
         <span>⏱ ${aika(peli.aikaS)}</span><b>${peli.pisteet} p</b>
         <button class="aani" data-toiminto="musiikki" aria-label="Äänet päälle tai pois">${musiikkiHaluttu ? '🔊' : '🔇'}</button></header>
       <div class="jouluvalot" aria-hidden="true">${'<i></i>'.repeat(18)}</div>
@@ -239,7 +246,7 @@
     const d = nappi.dataset;
     switch (d.toiminto) {
       case 'aloita':
-        peli = P.uusiPeli(d.tehdas);
+        peli = P.uusiPeli(d.tehdas, Date.now(), 1, { taso: valittuTaso, hyryla: d.hyryla === '1' });
         P.paivita(peli, 0);
         valitsemassaAlustaa = false;
         edellinenAika = performance.now();
@@ -250,6 +257,7 @@
         if (window.Musiikki) { if (musiikkiHaluttu) window.Musiikki.kaynnista(); else window.Musiikki.pysayta(); }
         break;
       case 'valikko': peli = null; alkuvalikko(); return;
+      case 'taso': valittuTaso = Number(d.taso); alkuvalikko(); return;
       case 'nosta': P.nosta(peli, d.tunnus); break;
       case 'palauta': P.palautaKoukusta(peli); break;
       case 'laske': {
