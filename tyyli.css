@@ -51,7 +51,8 @@ button.pieni { font-size: 13px; padding: 4px 10px; margin-top: 6px; }
 .ylapalkki { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 6px;
   background: #1f3a5f; color: #fff; padding: 8px 10px; margin: 0 -8px; font-size: 14px; }
 .ylapalkki .aani { min-height: 44px; min-width: 44px; padding: 0; background: transparent; border: 1px solid rgba(255,255,255,0.4); color: #fff; font-size: 18px; }
-.ylapalkki .logo-teksti { color: #fff; font-size: 12px; }
+.ylapalkki .logo-teksti { color: #fff; font-size: 12px; white-space: nowrap; }
+.ylapalkki > span, .ylapalkki > b { white-space: nowrap; }
 .kuormakirja { background: #fffbe6; border: 2px solid #e0c35a; border-radius: 12px; padding: 8px 10px; margin-top: 8px; }
 .kuormakirja.tyhja { text-align: center; color: #7a6a20; }
 .kk-rivi { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }

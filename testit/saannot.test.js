@@ -78,7 +78,7 @@ test('ontelolaatat: pinossa enintään 4 laattaa', () => {
   let tila = P.luoKuormatila('laatta');
   for (let i = 0; i < 4; i++) tila = P.tarkistaLasku(tila, k, l[i], 'vasen').tila;
   assert.equal(P.tarkistaLasku(tila, k, l[4], 'vasen').ok, false);
-  assert.ok(4 * S.laatta.korkeusMm <= S.laatta.pinoMaxKorkeusMm);
+  assert.ok(4 * 500 <= S.laatta.pinoMaxKorkeusMm, 'neljä P50-laattaa mahtuu 3 metriin');
 });
 
 test('arvottu kuormakirja on aina toteutettavissa rajojen sisällä', () => {
@@ -242,4 +242,15 @@ test('musiikki kiihtyy, kun saapumisväli lyhenee', () => {
   assert.equal(P.musiikinTempo(peli), 180);
   peli.valmiitKuormia = 50; // väli 40 s
   assert.equal(P.musiikinTempo(peli), 220);
+});
+
+test('tunnukset: seinillä V-, SK-, SKE-, AS-, AN-; laatoilla P20–P50, ja numero on nelinumeroinen', () => {
+  const arpa = P.luoArpoja(3);
+  for (let i = 0; i < 100; i++) {
+    const s = P.arvoSeinaelementti(arpa);
+    assert.match(s.tunnus, /^(V|SK|SKE|AS|AN)-\d{4}$/);
+    const l = P.arvoLaatta(arpa);
+    assert.match(l.tunnus, /^P(20|27|32|37|40|50)-\d{4}$/);
+    assert.equal(l.korkeusMm, Number(l.tunnus.slice(1, 3)) * 10);
+  }
 });

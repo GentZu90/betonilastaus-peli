@@ -48,6 +48,7 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 
 ### Seinätehdas
 - Elementit ovat betonisia väliseiniä ja julkisivuelementtejä, paino 5–11 t.
+- Seinäelementin tunnus alkaa V-, SK-, SKE-, AS- tai AN- ja jatkuu nelinumeroisella numerolla (esim. SKE-1023).
 - Elementeissä voi olla oviaukkoja, ja julkisivuelementeissä myös ikkuna-aukkoja.
 - Elementit seisovat pystyssä alustalla, jossa on paikat 1–4, ja kuhunkin paikkaan mahtuu yksi elementti.
 - Paikat 1 ja 3 ovat vasemmalla ja paikat 2 ja 4 oikealla; 1 ja 2 ovat keskellä, 3 ja 4 laidoilla.
@@ -56,6 +57,7 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 
 ### Ontelolaattatehdas
 - Laatat lastataan makuulleen pinoihin, paino 2–8 t laatan pituuden mukaan.
+- Laatan tunnus alkaa laattatyypillä P20-, P27-, P32-, P37-, P40- tai P50- ja jatkuu nelinumeroisella numerolla; tyyppi kertoo paksuuden senttimetreinä.
 - Pinon alimmaiseksi tulee pisin ja raskain laatta, ja lyhyemmät sen päälle.
 - Kavennetut ja suurilla aukoilla varustetut laatat lastataan pinon päällimmäisiksi.
 - Pinossa on enintään 4 laattaa ja pinon korkeus on enintään 3 m.
