@@ -24,6 +24,14 @@
     kuormaPisteet: 100,
     nopeusbonusRajaS: 60,
     varastonHamayksia: 8,
+    // Vaikeustasot: saapumisväli alkaa näin monta sekuntia lyhyempänä kuin perustasolla.
+    tasot: [
+      { nimi: 'Taso 1', alkuvaliVahennysS: 0 },
+      { nimi: 'GWP85', alkuvaliVahennysS: 5 },
+      { nimi: 'GWP70', alkuvaliVahennysS: 10 },
+      { nimi: 'GWP50', alkuvaliVahennysS: 15 },
+    ],
+    hyrylaVarastoKerroin: 2,
     laituriVaihtoehdot: [1, 2],
     musiikkiTempoAlkuBpm: 160,
     musiikkiKiihtyyBpmPerS: 2,
@@ -269,13 +277,17 @@
 
   function luoLaituri(tehdas) { return { rekka: null, tila: luoKuormatila(tehdas) }; }
 
-  function uusiPeli(tehdas, siemen = Date.now(), laituriLkm = 1) {
+  // Asetukset: taso = SAANNOT.tasot-indeksi, hyryla = Hyrylän tehdas (tuplasti elementtivaihtoehtoja varastossa).
+  function uusiPeli(tehdas, siemen = Date.now(), laituriLkm = 1, asetukset = {}) {
+    const taso = SAANNOT.tasot[asetukset.taso ?? 0] ?? SAANNOT.tasot[0];
+    const hyryla = !!asetukset.hyryla;
     const arpa = luoArpoja(siemen);
     const peli = {
       tehdas, arpa, aikaS: 0, pisteet: 0, valmiitKuormia: 0, ohi: false,
       laiturit: [], jono: [], tulevat: [], varasto: [], koukku: null,
       alusta: null, valmiskuormat: [],
       seuraavaSaapuminenS: 0, viesti: null, virheita: 0,
+      taso, hyryla, alkuvaliS: SAANNOT.saapumisvaliAlkuS - taso.alkuvaliVahennysS,
     };
     // Ensimmäinen laituri myös lyhyillä nimillä (laituri, kuormatila).
     Object.defineProperty(peli, 'laituri', { get() { return this.laiturit[0].rekka; } });
@@ -285,7 +297,8 @@
     });
     asetaLaiturit(peli, laituriLkm);
     for (let i = 0; i < 2; i++) lisaaTuleva(peli);
-    for (let i = 0; i < SAANNOT.varastonHamayksia; i++) {
+    const hamayksia = SAANNOT.varastonHamayksia * (hyryla ? SAANNOT.hyrylaVarastoKerroin : 1);
+    for (let i = 0; i < hamayksia; i++) {
       peli.varasto.push(tehdas === 'seina' ? arvoSeinaelementti(arpa) : arvoLaatta(arpa, null, arpa() < 0.2));
     }
     peli.varasto = sekoita(arpa, peli.varasto);
@@ -313,7 +326,7 @@
 
   function saapumisvaliS(peli) {
     return Math.max(SAANNOT.saapumisvaliMinS,
-      SAANNOT.saapumisvaliAlkuS - SAANNOT.saapumisvaliLyheneeS * peli.valmiitKuormia);
+      (peli.alkuvaliS ?? SAANNOT.saapumisvaliAlkuS) - SAANNOT.saapumisvaliLyheneeS * peli.valmiitKuormia);
   }
 
   // Musiikki kiihtyy samassa tahdissa kuin rekkojen saapumisväli lyhenee.

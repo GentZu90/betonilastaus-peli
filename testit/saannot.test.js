@@ -254,3 +254,24 @@ test('tunnukset: seinillä V-, SK-, SKE-, AS-, AN-; laatoilla P20–P50, ja nume
     assert.equal(l.korkeusMm, Number(l.tunnus.slice(1, 3)) * 10);
   }
 });
+
+test('vaikeustasot lyhentävät ensimmäistä saapumisväliä 0, 5, 10 ja 15 s', () => {
+  const odotetut = { 'Taso 1': 70, GWP85: 65, GWP70: 60, GWP50: 55 };
+  S.tasot.forEach((taso, i) => {
+    const peli = P.uusiPeli('seina', 1, 1, { taso: i });
+    assert.equal(P.saapumisvaliS(peli), odotetut[taso.nimi]);
+    peli.valmiitKuormia = 50;
+    assert.equal(P.saapumisvaliS(peli), 40, 'alaraja pysyy 40 s');
+  });
+});
+
+test('Hyrylässä varastossa on tuplasti kuormaan kuulumattomia elementtejä', () => {
+  for (const tehdas of ['seina', 'laatta']) {
+    const tavallinen = P.uusiPeli(tehdas, 2);
+    const hyryla = P.uusiPeli(tehdas, 2, 1, { hyryla: true });
+    const kuormissa = (p) => new Set(p.tulevat.flatMap((r) => r.kuormakirja.elementit));
+    const ylimaaraiset = (p) => p.varasto.filter((e) => !kuormissa(p).has(e.tunnus)).length;
+    assert.equal(ylimaaraiset(tavallinen), 8);
+    assert.equal(ylimaaraiset(hyryla), 16);
+  }
+});
