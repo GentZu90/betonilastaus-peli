@@ -51,7 +51,7 @@
         <p>Lastaa kuormakirjan elementit rekkaan oikeassa järjestyksessä ennen kuin kuskit menettävät hermonsa.</p>
         ${rekkaSvg({ rekkari: 'PAR-100' }, true)}
         <div class="tasovalinta">${S.tasot.map((tv, i) => `<button class="${valittuTaso === i ? 'valittu' : ''}" data-toiminto="taso" data-taso="${i}">${esc(tv.nimi)}${tv.alkuvaliVahennysS ? `<small>−${tv.alkuvaliVahennysS} s</small>` : '<small>perus</small>'}</button>`).join('')}</div>
-        <button class="iso" data-toiminto="aloita" data-tehdas="seina">Seinätehdas</button>
+        <button class="iso" data-toiminto="aloita" data-tehdas="seina">Nurmijärvi · seinätehdas</button>
         <button class="iso" data-toiminto="aloita" data-tehdas="laatta">Ontelolaattatehdas</button>
         <div class="hyryla">
           <button class="iso hyryla-nappi" data-toiminto="aloita" data-tehdas="seina" data-hyryla="1">Hyrylä · seinät</button>
@@ -62,7 +62,7 @@
           <ul>
             <li>Napauta varastosta elementti nosturin koukkuun.</li>
             <li>Napauta rekan paikkaa tai pinoa, johon elementti lasketaan.</li>
-            <li>Seinätehdas: lastaa paikat järjestyksessä 2, 1, 4, 3.</li>
+            <li>Seinät (Nurmijärvi): lastaa paikat järjestyksessä 2, 1, 4, 3.</li>
             <li>Ontelolaatat: pisin ja raskain alimmaiseksi, kavennettu päällimmäiseksi, enintään 4 pinossa.</li>
             <li>Valmiin kuorman puolten painoero saa olla enintään 2,0 t.</li>
             <li>Vetomestarilla voit lastata alustan valmiiksi tulevaa rekkaa varten.</li>
@@ -226,7 +226,7 @@
     if (!peli) return;
     juuri.innerHTML = `
       <header class="ylapalkki"><span class="logo-teksti">${esc(S.yritys)}</span>
-        <span>${peli.hyryla ? 'Hyrylä' : peli.tehdas === 'seina' ? 'Seinätehdas' : 'Ontelotehdas'} · ${esc(peli.taso.nimi)}</span>
+        <span>${peli.hyryla ? 'Hyrylä' : peli.tehdas === 'seina' ? 'Nurmijärvi' : 'Ontelotehdas'} · ${esc(peli.taso.nimi)}</span>
         <span>⏱ ${aika(peli.aikaS)}</span><b>${peli.pisteet} p</b>
         <button class="aani" data-toiminto="musiikki" aria-label="Äänet päälle tai pois">${musiikkiHaluttu ? '🔊' : '🔇'}</button></header>
       <div class="jouluvalot" aria-hidden="true">${'<i></i>'.repeat(18)}</div>
