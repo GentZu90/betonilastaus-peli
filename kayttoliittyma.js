@@ -9,6 +9,7 @@
   let valitsemassaAlustaa = false;
   let musiikkiHaluttu = true;
   let valittuTaso = 0;
+  let valitsemassaPoistoa = false;
 
   const t = (kg) => (kg / 1000).toFixed(1).replace('.', ',') + ' t';
   const m = (mm) => (mm / 1000).toFixed(1).replace('.', ',') + ' m';
@@ -20,7 +21,7 @@
     const lev = iso ? 360 : 150;
     const kork = iso ? 92 : 46;
     const fs = iso ? 17 : 9;
-    return `<svg class="rekka-svg" viewBox="0 0 ${lev} ${kork}" role="img" aria-label="${esc(S.yritys)} rekka ${esc(rekka.rekkari)}">
+    return `<svg class="rekka-svg ${rekka.musta ? 'musta' : ''}" viewBox="0 0 ${lev} ${kork}" role="img" aria-label="${esc(S.yritys)} rekka ${esc(rekka.rekkari)}">
       <rect x="2" y="${kork * 0.08}" width="${lev * 0.72}" height="${kork * 0.62}" rx="4" class="peravaunu"/>
       <text x="${lev * 0.38}" y="${kork * 0.47}" text-anchor="middle" font-size="${fs}" class="yritysteksti">${esc(S.yritys)}</text>
       <rect x="${lev * 0.75}" y="${kork * 0.2}" width="${lev * 0.23}" height="${kork * 0.5}" rx="5" class="ohjaamo"/>
@@ -108,7 +109,7 @@
 
   function jonoHtml() {
     const rekat = peli.jono.map((r) => `
-      <div class="jonorekka">${kiroilu(r)}${rekkaSvg(r, false)}
+      <div class="jonorekka">${kiroilu(r)}${r.kiire ? '<span class="kiire-merkki">KIIRE</span>' : ''}${rekkaSvg(r, false)}
         <div class="jono-tiedot">${esc(r.rekkari)} · ${Math.floor(P.odotusS(peli, r))} s</div></div>`).join('');
     const seuraava = Math.max(0, Math.ceil(peli.seuraavaSaapuminenS - peli.aikaS));
     return `<section class="jono"><h2>Jono ${peli.jono.length}/${S.jonoMaksimi} <small>seuraava ${seuraava} s</small></h2>
@@ -159,7 +160,7 @@
       const r = l.rekka;
       if (!r) return `<section class="laituri"><h2>${nimi}</h2><p class="hiljainen">Odotetaan rekkaa…</p></section>`;
       const lahtee = r.lahteeS != null;
-      return `<section class="laituri ${lahtee ? 'lahtee' : ''}"><h2>${nimi} · ${esc(r.rekkari)} ${lahtee ? '· valmis, lähtee! 🎁' : ''}</h2>
+      return `<section class="laituri ${lahtee ? 'lahtee' : ''}"><h2>${nimi} · ${esc(r.rekkari)} ${r.kiire ? '<span class="kiire-merkki">KIIRE</span>' : ''}${r.musta ? ' · musta rekka' : ''} ${lahtee ? '· valmis, lähtee! 🎁' : ''}</h2>
         <div class="laiturirekka">${kiroilu(r)}${rekkaSvg(r, true)}</div>
         ${kuormatilaHtml(l.tila, 'rekka', r.kuormakirja, nro)}</section>`;
     }).join('');
@@ -214,12 +215,107 @@
     return `<div class="viesti ${v.laji}">${esc(v.teksti)}</div>`;
   }
 
+  // Realistisen tason häiriönapit: punainen tilaa puuttuvan elementin, sininen poistaa rekan.
+  function hairiotHtml() {
+    if (!peli.taso.realistinen) return '';
+    const R = S.realistinen;
+    const tilatut = peli.tilatut.map((t) => `<li>${esc(t.elementti.tunnus)} saapuu ${Math.ceil(t.saapuuS - peli.aikaS)} s</li>`).join('');
+    const rekat = [...peli.laiturit.map((l) => l.rekka).filter((r) => r && r.lahteeS == null), ...peli.jono];
+    const poistolista = valitsemassaPoistoa ? `<div class="poistolista"><p>Mikä rekka poistetaan varastoalueelta?</p>
+      ${rekat.map((r) => `<button class="valinta" data-toiminto="poista-rekka" data-rekkari="${esc(r.rekkari)}">${esc(r.rekkari)} · kuorma ${r.kuormakirja.numero}</button>`).join('') || '<p class="hiljainen">Ei rekkoja.</p>'}
+      <button class="pieni" data-toiminto="peru-poisto">Peru</button></div>` : '';
+    return `<section class="hairiot"><h2>Häiriöt</h2>
+      <button class="iso punainen" data-toiminto="tilaa-uusi">⚠️ Elementti puuttuu / tilaa uusi elementti</button>
+      ${tilatut ? `<ul class="tilatut">${tilatut}</ul>` : ''}
+      <button class="iso sininen" data-toiminto="poisto-valinta">🚛 Poista rekka varastoalueelta <small>(${R.poistoMaksimi - peli.poistoja}/${R.poistoMaksimi} jäljellä, ${R.poistoPisteet} p)</small></button>
+      ${poistolista}</section>`;
+  }
+
+  const LOKIKUVAKE = { valmis: '✅', virhe: '❌', rikki: '💥', kiire: '🚨', musta: '🖤', poisto: '🚛', tilaus: '📦', toimitus: '🚚', loppu: '🏁', tieto: '•' };
+
+  function raporttiHtml() {
+    const maara = (laji) => peli.loki.filter((l) => l.laji === laji).length;
+    const rivit = [
+      ['Valmiit kuormat', peli.valmiitKuormia], ['Virheet', peli.virheita], ['Rikkoutuneet elementit', maara('rikki')],
+      ['Tilatut elementit', maara('tilaus')], ['Kiiretoimitukset', maara('kiire')], ['Mustat rekat', maara('musta')],
+      ['Poistetut rekat', maara('poisto')],
+    ];
+    return `<table class="raportti">${rivit.map(([n, v]) => `<tr><td>${n}</td><td>${v}</td></tr>`).join('')}</table>
+      <details class="loki"><summary>Varaston tapahtumat (${peli.loki.length})</summary><ol>
+      ${peli.loki.map((l) => `<li>${aika(l.aikaS)} ${LOKIKUVAKE[l.laji] || '•'} ${esc(l.teksti)}</li>`).join('')}</ol></details>`;
+  }
+
   function loppuHtml() {
     if (!peli.ohi) return '';
+    const tallennus = tallennettu
+      ? `<p class="ok-teksti">Tallennettu tälle laitteelle nimellä ${esc(tallennettu)}.</p>
+         <button class="iso sininen" data-toiminto="laheta-github">Lähetä GitHubin pistetauluun</button>
+         <p class="hiljainen pienet">Lähetys avaa GitHubin, jossa painat "Create". Vaatii GitHub-tunnuksen.</p>`
+      : `<label class="nimimerkki">Nimimerkki <input id="nimimerkki" maxlength="20" autocomplete="nickname" value="${esc(viimeNimi)}"></label>
+         <button class="iso" data-toiminto="tallenna-pisteet">Tallenna pisteet</button>`;
     return `<div class="loppu"><div class="loppu-kortti">
       <h2>Peli päättyi</h2><p>Jonossa odotti ${S.jonoMaksimi} rekkaa. Kuskit 💣💣💣</p>
-      <p class="isot-pisteet">${peli.pisteet} p</p><p>Valmiita kuormia ${peli.valmiitKuormia} · aika ${aika(peli.aikaS)}</p>
+      <p class="isot-pisteet">${peli.pisteet} p</p><p>${esc(tehtaanNimi())} · ${esc(peli.taso.nimi)} · aika ${aika(peli.aikaS)}</p>
+      ${raporttiHtml()}${tallennus}${pistetauluHtml()}
       <button class="iso" data-toiminto="valikko">Uusi peli</button></div></div>`;
+  }
+
+  // --- Pistetaulu: tälle laitteelle (localStorage) ja GitHubiin (issue-ilmoitukset) ---
+  const PISTETAULU_REPO = 'GentZu90/betonilastaus-peli';
+  const PAIKALLINEN_AVAIN = 'betonilastaus-pisteet';
+  let tallennettu = null;
+  let viimeNimi = '';
+  try { viimeNimi = localStorage.getItem('betonilastaus-nimi') || ''; } catch (e) { /* ei tallennusta */ }
+  let githubTaulu = null;
+
+  function tehtaanNimi() {
+    return peli.hyryla ? (peli.tehdas === 'seina' ? 'Nurmijärvi' : 'Hyrylä') : peli.tehdas === 'seina' ? 'Seinätehdas' : 'Ontelotehdas';
+  }
+
+  function paikallisetPisteet() {
+    try { return JSON.parse(localStorage.getItem(PAIKALLINEN_AVAIN) || '[]'); } catch (e) { return []; }
+  }
+
+  function tallennaPisteet(nimi) {
+    const tulos = { nimi, pisteet: peli.pisteet, tehdas: tehtaanNimi(), taso: peli.taso.nimi, kuormia: peli.valmiitKuormia, pvm: new Date().toISOString().slice(0, 10) };
+    const lista = [...paikallisetPisteet(), tulos].sort((a, b) => b.pisteet - a.pisteet).slice(0, 20);
+    try { localStorage.setItem(PAIKALLINEN_AVAIN, JSON.stringify(lista)); localStorage.setItem('betonilastaus-nimi', nimi); } catch (e) { /* ei tallennusta */ }
+    viimeNimi = nimi;
+    tallennettu = nimi;
+    peli.tulos = tulos;
+  }
+
+  function lahetaGithubiin() {
+    const t = peli.tulos;
+    const otsikko = `Pisteet: ${t.nimi} – ${t.pisteet} p`;
+    const runko = `nimimerkki: ${t.nimi}\npisteet: ${t.pisteet}\ntehdas: ${t.tehdas}\ntaso: ${t.taso}\nkuormia: ${t.kuormia}\npvm: ${t.pvm}`;
+    window.open(`https://github.com/${PISTETAULU_REPO}/issues/new?title=${encodeURIComponent(otsikko)}&body=${encodeURIComponent(runko)}`, '_blank');
+  }
+
+  function haeGithubTaulu() {
+    if (location.protocol === 'file:' || githubTaulu) return;
+    githubTaulu = 'ladataan';
+    fetch(`https://api.github.com/repos/${PISTETAULU_REPO}/issues?state=all&per_page=100`)
+      .then((v) => v.json())
+      .then((ilmoitukset) => {
+        githubTaulu = ilmoitukset.filter((i) => /^Pisteet: /.test(i.title || '')).map((i) => {
+          const kentta = (nimi) => ((i.body || '').match(new RegExp(`^${nimi}: (.*)$`, 'm')) || [])[1] || '';
+          return { nimi: kentta('nimimerkki').slice(0, 20), pisteet: Number(kentta('pisteet')) || 0, tehdas: kentta('tehdas'), taso: kentta('taso') };
+        }).sort((a, b) => b.pisteet - a.pisteet).slice(0, 10);
+        piirra();
+      })
+      .catch(() => { githubTaulu = []; });
+  }
+
+  function taulukko(lista) {
+    if (!Array.isArray(lista) || lista.length === 0) return '<p class="hiljainen pienet">Ei vielä tuloksia.</p>';
+    return `<ol class="pistetaulu">${lista.slice(0, 10).map((t) => `<li><b>${esc(t.nimi)}</b> ${t.pisteet} p <small>${esc(t.tehdas)} · ${esc(t.taso)}</small></li>`).join('')}</ol>`;
+  }
+
+  function pistetauluHtml() {
+    haeGithubTaulu();
+    return `<div class="pistetaulut"><h3>🏆 GitHubin pistetaulu</h3>${githubTaulu === 'ladataan' ? '<p class="hiljainen pienet">Ladataan…</p>' : taulukko(githubTaulu)}
+      <h3>📱 Tämän laitteen parhaat</h3>${taulukko(paikallisetPisteet())}</div>`;
   }
 
   function piirra() {
@@ -230,7 +326,7 @@
         <span>⏱ ${aika(peli.aikaS)}</span><b>${peli.pisteet} p</b>
         <button class="aani" data-toiminto="musiikki" aria-label="Äänet päälle tai pois">${musiikkiHaluttu ? '🔊' : '🔇'}</button></header>
       <div class="jouluvalot" aria-hidden="true">${'<i></i>'.repeat(18)}</div>
-      ${laituriValinta()}${kuormakirjaHtml()}${viestiHtml()}${jonoHtml()}${laituriHtml()}${koukkuHtml()}${varastoHtml()}${vetomestariHtml()}${loppuHtml()}`;
+      ${laituriValinta()}${kuormakirjaHtml()}${viestiHtml()}${jonoHtml()}${laituriHtml()}${koukkuHtml()}${hairiotHtml()}${varastoHtml()}${vetomestariHtml()}${loppuHtml()}`;
   }
 
   function virheValahdys() {
@@ -249,6 +345,9 @@
         peli = P.uusiPeli(d.tehdas, Date.now(), 1, { taso: valittuTaso, hyryla: d.hyryla === '1' });
         P.paivita(peli, 0);
         valitsemassaAlustaa = false;
+        valitsemassaPoistoa = false;
+        tallennettu = null;
+        githubTaulu = null;
         edellinenAika = performance.now();
         if (musiikkiHaluttu && window.Musiikki) window.Musiikki.kaynnista();
         break;
@@ -258,7 +357,23 @@
         break;
       case 'valikko': peli = null; alkuvalikko(); return;
       case 'taso': valittuTaso = Number(d.taso); alkuvalikko(); return;
-      case 'nosta': P.nosta(peli, d.tunnus); break;
+      case 'nosta': if (P.nosta(peli, d.tunnus) === 'rikki') virheValahdys(); break;
+      case 'tilaa-uusi': if (!P.tilaaUusi(peli).ok) virheValahdys(); break;
+      case 'poisto-valinta': valitsemassaPoistoa = !valitsemassaPoistoa; break;
+      case 'peru-poisto': valitsemassaPoistoa = false; break;
+      case 'poista-rekka': {
+        const tulos = P.poistaRekka(peli, d.rekkari);
+        if (!tulos.ok) peli.viesti = { teksti: tulos.syy, laji: 'virhe', aikaS: peli.aikaS };
+        valitsemassaPoistoa = false;
+        break;
+      }
+      case 'tallenna-pisteet': {
+        const nimi = (document.getElementById('nimimerkki')?.value || '').trim().slice(0, 20);
+        if (!nimi) { document.getElementById('nimimerkki')?.focus(); return; }
+        tallennaPisteet(nimi);
+        break;
+      }
+      case 'laheta-github': lahetaGithubiin(); return;
       case 'palauta': P.palautaKoukusta(peli); break;
       case 'laske': {
         const tulos = P.laskeKoukusta(peli, d.alue, d.kohde, Number(d.laituri || 0));

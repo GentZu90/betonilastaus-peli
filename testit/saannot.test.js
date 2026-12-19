@@ -256,7 +256,7 @@ test('tunnukset: seinillä V-, SK-, SKE-, AS-, AN-; laatoilla P20–P50, ja nume
 });
 
 test('vaikeustasot lyhentävät ensimmäistä saapumisväliä 0, 5, 10 ja 15 s', () => {
-  const odotetut = { 'Taso 1': 70, GWP85: 65, GWP70: 60, GWP50: 55 };
+  const odotetut = { 'Taso 1': 70, GWP85: 65, GWP70: 60, GWP50: 55, Realistinen: 70 };
   S.tasot.forEach((taso, i) => {
     const peli = P.uusiPeli('seina', 1, 1, { taso: i });
     assert.equal(P.saapumisvaliS(peli), odotetut[taso.nimi]);
@@ -285,4 +285,82 @@ test('kaksi lastauspaikkaa lyhentää saapumisväliä 15 s', () => {
   assert.equal(P.saapumisvaliS(peli), 40, 'alaraja 40 s');
   const yksi = P.uusiPeli('seina', 1, 1);
   assert.equal(P.saapumisvaliS(yksi), 70);
+});
+
+// --- Realistinen taso ---
+const REAL = S.tasot.findIndex((t) => t.realistinen);
+const ALKUPERAISET = { ...S.realistinen };
+test.afterEach(() => Object.assign(S.realistinen, ALKUPERAISET));
+// Testi asettaa todennäköisyydet; ne palautetaan jokaisen testin jälkeen.
+function realistinenPeli(siemen = 1, muutokset = {}) {
+  Object.assign(S.realistinen, muutokset);
+  return P.uusiPeli('seina', siemen, 1, { taso: REAL });
+}
+
+test('realistinen: puuttuva elementti tilataan punaisesta napista ja saapuu 15 s päästä', () => {
+  const peli = realistinenPeli(4, { puuttuvaTodennakoisyys: 1, mustaTodennakoisyys: 0, kiireTodennakoisyys: 0 });
+  P.paivita(peli, 0);
+  const kirja = peli.laituri.kuormakirja;
+  const puuttuva = kirja.elementit.find((t) => peli.puuttuvat.includes(t));
+  assert.ok(puuttuva, 'kuormasta puuttuu elementti');
+  assert.equal(peli.varasto.some((e) => e.tunnus === puuttuva), false);
+  const tulos = P.tilaaUusi(peli);
+  assert.equal(tulos.ok, true);
+  assert.ok(tulos.tilatut.includes(puuttuva));
+  P.paivita(peli, 14);
+  assert.equal(peli.varasto.some((e) => e.tunnus === puuttuva), false);
+  P.paivita(peli, 1.1);
+  assert.equal(peli.varasto.some((e) => e.tunnus === puuttuva), true);
+});
+
+test('realistinen: turha tilaus maksaa 10 p', () => {
+  const peli = realistinenPeli(4, { puuttuvaTodennakoisyys: 0, mustaTodennakoisyys: 0, kiireTodennakoisyys: 0 });
+  P.paivita(peli, 0);
+  assert.equal(P.tilaaUusi(peli).ok, false);
+  assert.equal(peli.pisteet, -10);
+});
+
+test('realistinen: nosturi voi rikkoa elementin, joka tilataan uudelleen', () => {
+  const peli = realistinenPeli(4, { puuttuvaTodennakoisyys: 0, rikkoutumisTodennakoisyys: 1, mustaTodennakoisyys: 0, kiireTodennakoisyys: 0 });
+  P.paivita(peli, 0);
+  const tunnus = peli.laituri.kuormakirja.elementit[0];
+  assert.equal(P.nosta(peli, tunnus), 'rikki');
+  assert.equal(peli.koukku, null);
+  assert.equal(peli.varasto.some((e) => e.tunnus === tunnus), false);
+  assert.deepEqual(P.tilaaUusi(peli).tilatut, [tunnus]);
+  assert.ok(peli.loki.some((l) => l.laji === 'rikki'));
+});
+
+test('realistinen: kiiretoimitus tuo lisärekan jonoon', () => {
+  const peli = realistinenPeli(4, { puuttuvaTodennakoisyys: 0, mustaTodennakoisyys: 0, kiireTodennakoisyys: 1 });
+  P.paivita(peli, 0);
+  assert.equal(peli.jono.filter((r) => r.kiire).length, 1);
+  assert.ok(peli.loki.some((l) => l.laji === 'kiire'));
+});
+
+test('realistinen: musta rekka poistuu ilmaiseksi, muita voi poistaa 3 × −200 p', () => {
+  const peli = realistinenPeli(4, { puuttuvaTodennakoisyys: 0, mustaTodennakoisyys: 1, kiireTodennakoisyys: 0 });
+  P.paivita(peli, 0);
+  const musta = peli.laituri;
+  assert.equal(musta.musta, true);
+  assert.equal(P.poistaRekka(peli, musta.rekkari).ok, true);
+  assert.equal(peli.pisteet, 0);
+  assert.equal(peli.poistoja, 0);
+  for (const r of [...peli.jono, ...peli.tulevat]) r.musta = false;
+  let poistettu = 0;
+  for (let i = 0; i < 5; i++) {
+    P.paivita(peli, 70);
+    const r = peli.laituri || peli.jono[0];
+    if (r && P.poistaRekka(peli, r.rekkari).ok) poistettu += 1;
+    for (const x of [...peli.jono, ...peli.tulevat]) x.musta = false;
+  }
+  assert.equal(poistettu, 3);
+  assert.equal(peli.pisteet, -600);
+});
+
+test('tavallisella tasolla ei häiriöitä', () => {
+  const peli = P.uusiPeli('seina', 4);
+  for (let i = 0; i < 20; i++) P.paivita(peli, 30);
+  assert.equal(peli.puuttuvat.length, 0);
+  assert.equal([...peli.jono].some((r) => r.musta || r.kiire), false);
 });

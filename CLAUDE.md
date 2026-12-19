@@ -24,7 +24,7 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 ### Peruskulku
 - Pelin alussa pelaaja valitsee tehtaan: seinätehdas, ontelolaattatehdas, Nurmijärvi (seinät) tai Hyrylä (ontelot).
 - Nurmijärvellä ja Hyrylässä varastossa on kaksinkertainen määrä elementtivaihtoehtoja (16 kuormaan kuulumatonta 8:n sijaan).
-- Pelin alussa pelaaja valitsee vaikeustason: Taso 1 (perus), GWP85, GWP70 tai GWP50; ne lyhentävät ensimmäistä saapumisväliä 0, 5, 10 tai 15 s.
+- Pelin alussa pelaaja valitsee vaikeustason: Taso 1 (perus), GWP85, GWP70, GWP50 tai Realistinen; ne lyhentävät ensimmäistä saapumisväliä 0, 5, 10, 15 tai 0 s.
 - Rekkoja saapuu jonoon odottamaan; kullakin rekalla on rekisterinumero ja kalustotyyppi.
 - Ruudun yläreunassa näkyy lastattavan rekan kuormakirja: kuorman numero, rekan rekisterinumero ja lastattavien elementtien tunnukset.
 - Varastossa on paljon elementtejä, ja pelaaja hakee kuormakirjan elementit nosturilla.
@@ -84,6 +84,22 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 - Valmis rekka lähtee automaattisesti 2 s viimeisen elementin jälkeen, ja jonon seuraava rekka ajaa lastauspaikalle.
 - Virheellisesti laskettu tai kuormakirjaan kuulumaton elementti palaa nosturin koukkuun, ruutu välähtää punaisena ja pelaaja menettää 10 pistettä.
 - Valmiista kuormasta saa 100 pistettä ja lisäksi 1 pisteen jokaisesta sekunnista, jonka rekan odotusaika jäi alle 60 s:n.
+
+### Realistinen taso
+- Realistisella tasolla rekan kuormakirjan yksi elementti puuttuu varastosta todennäköisyydellä 25 % [KYSYTTÄVÄ: todennäköisyys on Clauden arvaus].
+- Nosturi rikkoo nostetun elementin todennäköisyydellä 5 %, ja ruudulle tulee ilmoitus rikkoutuneesta elementistä [KYSYTTÄVÄ: todennäköisyys on Clauden arvaus].
+- Punainen nappi "Elementti puuttuu / tilaa uusi" tilaa puuttuvat ja rikkoutuneet elementit, jotka saapuvat varastoon 15 s kuluttua; turha tilaus maksaa 10 pistettä [KYSYTTÄVÄ: 15 s ja -10 ovat Clauden arvauksia].
+- Rekan saapuessa ruudulle voi tulla ilmoitus "KIIRETOIMITUS" ja jonoon lisärekka todennäköisyydellä 15 % [KYSYTTÄVÄ: todennäköisyys on Clauden arvaus].
+- Saapuva rekka voi olla musta rekka todennäköisyydellä 15 %; se tulee hakemaan kuormaa ennakkoon, ja sen voi lastata tai poistaa [KYSYTTÄVÄ: todennäköisyys on Clauden arvaus].
+- Sininen nappi "Poista rekka varastoalueelta" näyttää rekkojen rekisterinumerot vaihtoehtoina.
+- Mustan rekan poisto on ilmainen eikä kuluta poistokertoja.
+- Oikealla lastausajallaan olevan rekan voi poistaa enintään 3 kertaa pelissä, ja jokainen poisto vähentää 200 pistettä.
+
+### Loppuraportti ja pistetaulu
+- Pelin loputtua näytetään raportti pisteistä sekä varastolla sattuneista tapahtumista aikajärjestyksessä.
+- Pelaaja voi tallentaa pisteet nimimerkillä laitteen omaan pistetauluun.
+- Tallennetut pisteet voi lähettää GitHubin pistetauluun, joka on pelin repon issue, jonka otsikko alkaa "Pisteet: "; lähettäminen vaatii GitHub-tunnuksen.
+- Pistetaulut näyttävät 10 parasta tulosta.
 
 ## Näin täällä tehdään
 - Jokaisessa julkaisussa kasvatetaan versionumeroa samaksi kolmessa paikassa: `versio.json`, `index.html`:n `VERSIO`-muuttuja ja `?v=`-liitteet, jotta puhelin ei näytä vanhaa välimuistiversiota.

@@ -18,7 +18,7 @@ sivu.on('pageerror', (v) => virheet.push(String(v)));
 
 let leveysMax = 0;
 const mittaa = async () => {
-  leveysMax = Math.max(leveysMax, await sivu.evaluate(() => document.documentElement.scrollWidth));
+  leveysMax = Math.max(leveysMax, await sivu.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth, ...[...document.querySelectorAll('#sovellus > *')].map((e) => Math.ceil(e.getBoundingClientRect().right)))));
 };
 const kuva = async (nimi) => { if (kuvaKansio) await sivu.screenshot({ path: path.join(kuvaKansio, nimi), fullPage: true }); };
 
@@ -48,6 +48,30 @@ for (const tehdas of ['seina', 'laatta']) {
   const nimi = await sivu.evaluate(() => document.querySelector('.laituri .yritysteksti')?.textContent);
   if (nimi !== 'PARMA CONSOLIS') virheet.push(`${tehdas}: rekan kyljessä ei lue PARMA CONSOLIS`);
   await kuva(`${tehdas}.png`);
+}
+
+// Realistinen taso: häiriönapit, loppuraportti ja pisteiden tallennus.
+{
+  await sivu.clock.install();
+  await sivu.goto(osoite);
+  await sivu.click('[data-toiminto="taso"][data-taso="4"]');
+  await sivu.click('[data-toiminto="aloita"][data-tehdas="seina"]');
+  await sivu.click('[data-toiminto="musiikki"]');
+  await sivu.click('[data-toiminto="tilaa-uusi"]');
+  await sivu.click('[data-toiminto="poisto-valinta"]');
+  if ((await sivu.locator('[data-toiminto="poista-rekka"]').count()) < 1) virheet.push('realistinen: poistolista on tyhjä');
+  await sivu.click('[data-toiminto="peru-poisto"]');
+  await mittaa();
+  await kuva('realistinen.png');
+  await sivu.clock.runFor(400000);
+  if ((await sivu.locator('.loppu').count()) !== 1) virheet.push('realistinen: peli ei päättynyt');
+  if ((await sivu.locator('.raportti tr').count()) < 5) virheet.push('realistinen: raportti puuttuu');
+  await sivu.fill('#nimimerkki', 'Testaaja');
+  await sivu.click('[data-toiminto="tallenna-pisteet"]');
+  const tallessa = await sivu.evaluate(() => JSON.parse(localStorage.getItem('betonilastaus-pisteet') || '[]'));
+  if (!tallessa.some((t) => t.nimi === 'Testaaja')) virheet.push('realistinen: pisteet eivät tallentuneet');
+  await mittaa();
+  await kuva('loppu.png');
 }
 
 await selain.close();
