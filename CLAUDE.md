@@ -86,11 +86,11 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 - Valmiista kuormasta saa 100 pistettä ja lisäksi 1 pisteen jokaisesta sekunnista, jonka rekan odotusaika jäi alle 60 s:n.
 
 ### Realistinen taso
-- Realistisella tasolla rekan kuormakirjan yksi elementti puuttuu varastosta todennäköisyydellä 25 % [KYSYTTÄVÄ: todennäköisyys on Clauden arvaus].
-- Nosturi rikkoo nostetun elementin todennäköisyydellä 5 %, ja ruudulle tulee ilmoitus rikkoutuneesta elementistä [KYSYTTÄVÄ: todennäköisyys on Clauden arvaus].
-- Punainen nappi "Elementti puuttuu / tilaa uusi" tilaa puuttuvat ja rikkoutuneet elementit, jotka saapuvat varastoon 15 s kuluttua; turha tilaus maksaa 10 pistettä [KYSYTTÄVÄ: 15 s ja -10 ovat Clauden arvauksia].
-- Rekan saapuessa ruudulle voi tulla ilmoitus "KIIRETOIMITUS" ja jonoon lisärekka todennäköisyydellä 15 % [KYSYTTÄVÄ: todennäköisyys on Clauden arvaus].
-- Saapuva rekka voi olla musta rekka todennäköisyydellä 15 %; se tulee hakemaan kuormaa ennakkoon, ja sen voi lastata tai poistaa [KYSYTTÄVÄ: todennäköisyys on Clauden arvaus].
+- Realistisella tasolla rekan kuormakirjan yksi elementti puuttuu varastosta todennäköisyydellä 25 %.
+- Nosturi rikkoo nostetun elementin todennäköisyydellä 5 %, ja ruudulle tulee ilmoitus rikkoutuneesta elementistä.
+- Punainen nappi "Elementti puuttuu / tilaa uusi" tilaa puuttuvat ja rikkoutuneet elementit, jotka saapuvat varastoon 15 s kuluttua; turha tilaus maksaa 10 pistettä.
+- Rekan saapuessa ruudulle voi tulla ilmoitus "KIIRETOIMITUS" ja jonoon lisärekka todennäköisyydellä 15 %.
+- Saapuva rekka voi olla musta rekka todennäköisyydellä 15 %; se tulee hakemaan kuormaa ennakkoon, ja sen voi lastata tai poistaa.
 - Sininen nappi "Poista rekka varastoalueelta" näyttää rekkojen rekisterinumerot vaihtoehtoina.
 - Mustan rekan poisto on ilmainen eikä kuluta poistokertoja.
 - Oikealla lastausajallaan olevan rekan voi poistaa enintään 3 kertaa pelissä, ja jokainen poisto vähentää 200 pistettä.
