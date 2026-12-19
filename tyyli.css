@@ -39,8 +39,34 @@ button.pieni { font-size: 13px; padding: 4px 10px; margin-top: 6px; }
 .laituriValinta button.valittu { background: #b71c1c; color: #fff; border-color: #b71c1c; }
 .laiturinro { background: #1f3a5f; color: #fff; border-radius: 6px; padding: 0 6px; font-size: 12px; }
 
+/* Realistinen taso */
+.rekka-svg.musta .peravaunu { fill: #1b1b1b; stroke: #000; }
+.rekka-svg.musta .yritysteksti { fill: #eee; }
+.rekka-svg.musta .ohjaamo { fill: #000; }
+.kiire-merkki { background: #ff6f00; color: #fff; font-weight: 800; font-size: 11px; border-radius: 6px; padding: 1px 6px; animation: vilkku 0.5s infinite alternate; }
+.viesti.kiire { color: #ff6f00; font-size: 18px; }
+button.punainen { background: #c62828; }
+button.sininen { background: #1565c0; }
+button.sininen small { display: block; font-size: 12px; font-weight: 400; }
+.tilatut { margin: 6px 0 0; padding-left: 20px; font-size: 13px; }
+.poistolista { margin-top: 6px; }
+/* Loppuraportti ja pistetaulu */
+.loppu { overflow-y: auto; align-items: flex-start; }
+.raportti { width: 100%; border-collapse: collapse; font-size: 14px; margin: 6px 0; }
+.raportti td { border-bottom: 1px solid #e0e4e8; padding: 3px 4px; text-align: left; }
+.raportti td:last-child { text-align: right; font-weight: 700; }
+.loki { text-align: left; font-size: 12px; }
+.loki ol { max-height: 180px; overflow-y: auto; padding-left: 18px; }
+.nimimerkki { display: block; text-align: left; margin-top: 8px; font-weight: 600; }
+.nimimerkki input { display: block; width: 100%; min-height: 44px; font-size: 16px; padding: 6px 10px; border-radius: 10px; border: 1px solid #b8c2cc; margin-top: 4px; }
+.ok-teksti { color: #1b7a32; font-weight: 600; }
+.pistetaulut { text-align: left; margin-top: 10px; }
+.pistetaulut h3 { font-size: 14px; margin: 10px 0 4px; }
+.pistetaulu { padding-left: 22px; margin: 0; font-size: 14px; }
+.pistetaulu small { color: #5b6875; }
+
 /* Alkuvalikko */
-.tasovalinta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; }
+.tasovalinta { display: grid; grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); gap: 4px; margin-top: 8px; }
 .tasovalinta button { display: flex; flex-direction: column; align-items: center; font-weight: 700; font-size: 13px; padding: 4px 0; }
 .tasovalinta button small { font-weight: 400; font-size: 11px; }
 .tasovalinta button.valittu { background: #b71c1c; color: #fff; border-color: #b71c1c; }
@@ -55,7 +81,7 @@ button.pieni { font-size: 13px; padding: 4px 10px; margin-top: 6px; }
 .ohje li { margin: 4px 0; }
 
 /* Yläpalkki ja kuormakirja */
-.ylapalkki { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 6px;
+.ylapalkki { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 6px;
   background: #1f3a5f; color: #fff; padding: 8px 10px; margin: 0 -8px; font-size: 14px; }
 .ylapalkki .aani { min-height: 44px; min-width: 44px; padding: 0; background: transparent; border: 1px solid rgba(255,255,255,0.4); color: #fff; font-size: 18px; }
 .ylapalkki .logo-teksti { color: #fff; font-size: 12px; white-space: nowrap; }

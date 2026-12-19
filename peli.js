@@ -30,8 +30,20 @@
       { nimi: 'GWP85', alkuvaliVahennysS: 5 },
       { nimi: 'GWP70', alkuvaliVahennysS: 10 },
       { nimi: 'GWP50', alkuvaliVahennysS: 15 },
+      { nimi: 'Realistinen', alkuvaliVahennysS: 0, realistinen: true },
     ],
     hyrylaVarastoKerroin: 2,
+    // Realistinen taso: häiriöiden todennäköisyydet ja seuraukset.
+    realistinen: {
+      puuttuvaTodennakoisyys: 0.25, // rekan kuormasta puuttuu yksi elementti varastosta
+      rikkoutumisTodennakoisyys: 0.05, // nosturi rikkoo nostetun elementin
+      kiireTodennakoisyys: 0.15, // rekan saapuessa tulee lisäksi kiiretoimitus
+      mustaTodennakoisyys: 0.15, // saapuva rekka on musta, ennakkoon tuleva rekka
+      korvaavaToimitusS: 15, // tilattu uusi elementti saapuu varastoon tämän ajan kuluttua
+      turhaTilausPisteet: -10,
+      poistoMaksimi: 3,
+      poistoPisteet: -200,
+    },
     laituriVaihtoehdot: [1, 2],
     kaksiLaituriaVahennysS: 15,
     musiikkiTempoAlkuBpm: 160,
@@ -288,6 +300,7 @@
       laiturit: [], jono: [], tulevat: [], varasto: [], koukku: null,
       alusta: null, valmiskuormat: [],
       seuraavaSaapuminenS: 0, viesti: null, virheita: 0,
+      loki: [], puuttuvat: [], tilatut: [], poistoja: 0,
       taso, hyryla, alkuvaliS: SAANNOT.saapumisvaliAlkuS - taso.alkuvaliVahennysS,
     };
     // Ensimmäinen laituri myös lyhyillä nimillä (laituri, kuormatila).
@@ -318,11 +331,31 @@
     return { ok: true };
   }
 
-  function lisaaTuleva(peli) {
+  function kirjaa(peli, teksti, laji = 'tieto') {
+    peli.loki.push({ aikaS: peli.aikaS, teksti, laji });
+  }
+
+  function luoRekkaPeliin(peli) {
     const rekka = luoRekka(peli.arpa, peli.tehdas);
-    peli.tulevat.push(rekka);
+    let varastoon = rekka.elementit;
+    if (peli.taso.realistinen) {
+      const R = SAANNOT.realistinen;
+      if (peli.arpa() < R.mustaTodennakoisyys) rekka.musta = true;
+      if (peli.arpa() < R.puuttuvaTodennakoisyys) {
+        // Yksi kuorman elementti ei ole varastossa; pelaajan pitää huomata ja tilata uusi.
+        const puuttuva = peli.arpa.valitse(rekka.elementit);
+        peli.puuttuvat.push(puuttuva.tunnus);
+        varastoon = rekka.elementit.filter((e) => e !== puuttuva);
+        rekka.puuttuvaElementti = puuttuva;
+      }
+    }
     // Elementit ilmestyvät varastoon jo ennen rekkaa, jotta alustaa voi lastata ennakkoon.
-    peli.varasto = sekoita(peli.arpa, [...peli.varasto, ...rekka.elementit]);
+    peli.varasto = sekoita(peli.arpa, [...peli.varasto, ...varastoon]);
+    return rekka;
+  }
+
+  function lisaaTuleva(peli) {
+    peli.tulevat.push(luoRekkaPeliin(peli));
   }
 
   function saapumisvaliS(peli) {
@@ -375,6 +408,7 @@
     peli.pisteet += saadut;
     peli.valmiitKuormia += 1;
     peli.viesti = { teksti: `Kuorma ${rekka.kuormakirja.numero} valmis! +${saadut}`, laji: 'ok', aikaS: peli.aikaS };
+    kirjaa(peli, `Kuorma ${rekka.kuormakirja.numero} (${rekka.rekkari}${rekka.musta ? ', musta rekka' : ''}${rekka.kiire ? ', kiire' : ''}) valmis, +${saadut} p.`, 'valmis');
   }
 
   function paivita(peli, dtS) {
@@ -384,9 +418,26 @@
       const rekka = peli.tulevat.shift();
       rekka.saapuiS = peli.seuraavaSaapuminenS;
       peli.jono.push(rekka);
+      if (rekka.musta) kirjaa(peli, `Musta rekka ${rekka.rekkari} tuli hakemaan kuormaa ${rekka.kuormakirja.numero} ennakkoon.`, 'musta');
       lisaaTuleva(peli);
+      if (peli.taso.realistinen && peli.arpa() < SAANNOT.realistinen.kiireTodennakoisyys) {
+        const kiire = luoRekkaPeliin(peli);
+        kiire.kiire = true;
+        kiire.musta = false;
+        kiire.saapuiS = peli.aikaS;
+        peli.jono.push(kiire);
+        peli.viesti = { teksti: `KIIRE TOIMITUS! Lisärekka ${kiire.rekkari}`, laji: 'kiire', aikaS: peli.aikaS };
+        kirjaa(peli, `KIIRE TOIMITUS: lisärekka ${kiire.rekkari} (kuorma ${kiire.kuormakirja.numero}).`, 'kiire');
+      }
       peli.seuraavaSaapuminenS += saapumisvaliS(peli);
     }
+    // Tilatut korvaavat elementit saapuvat varastoon.
+    for (const t of peli.tilatut.filter((x) => peli.aikaS >= x.saapuuS)) {
+      peli.varasto.push(t.elementti);
+      peli.puuttuvat = peli.puuttuvat.filter((x) => x !== t.elementti.tunnus);
+      kirjaa(peli, `Uusi elementti ${t.elementti.tunnus} saapui varastoon.`, 'toimitus');
+    }
+    peli.tilatut = peli.tilatut.filter((x) => peli.aikaS < x.saapuuS);
     for (const l of peli.laiturit) {
       if (l.rekka && l.rekka.lahteeS != null && peli.aikaS >= l.rekka.lahteeS) {
         const lahtenyt = new Set(l.rekka.kuormakirja.elementit);
@@ -396,7 +447,10 @@
     }
     siirraLaitureille(peli);
     siirraValmisAlusta(peli);
-    if (peli.jono.length >= SAANNOT.jonoMaksimi) peli.ohi = true;
+    if (peli.jono.length >= SAANNOT.jonoMaksimi && !peli.ohi) {
+      peli.ohi = true;
+      kirjaa(peli, `Peli päättyi: jonossa ${peli.jono.length} rekkaa.`, 'loppu');
+    }
     return peli;
   }
 
@@ -405,8 +459,76 @@
     if (peli.ohi || peli.koukku) return false;
     const e = peli.varasto.find((x) => x.tunnus === tunnus);
     if (!e || onKuormassa(peli, tunnus)) return false;
+    if (peli.taso.realistinen && peli.arpa() < SAANNOT.realistinen.rikkoutumisTodennakoisyys) {
+      // Nosturi rikkoi elementin: se poistuu varastosta ja pitää tilata uusi.
+      peli.varasto = peli.varasto.filter((x) => x !== e);
+      peli.puuttuvat.push(e.tunnus);
+      peli.rikkoutuneet = [...(peli.rikkoutuneet || []), e];
+      peli.viesti = { teksti: `Nosturi rikkoi elementin ${e.tunnus}! Tilaa uusi punaisesta napista.`, laji: 'virhe', aikaS: peli.aikaS };
+      kirjaa(peli, `Nosturi rikkoi elementin ${e.tunnus}.`, 'rikki');
+      return 'rikki';
+    }
     peli.koukku = e;
     return true;
+  }
+
+  // Aktiiviset rekat: laitureilla ja jonossa olevat sekä alustan kuorma.
+  function aktiivisetKuormakirjat(peli) {
+    const rekat = [...peli.laiturit.map((l) => l.rekka).filter(Boolean), ...peli.jono];
+    const kirjat = rekat.map((r) => r.kuormakirja);
+    if (peli.alusta) kirjat.push(peli.alusta.kuormakirja);
+    return kirjat;
+  }
+
+  // Punainen nappi: elementti puuttuu tai rikkoutui, tilaa uusi.
+  function tilaaUusi(peli) {
+    const R = SAANNOT.realistinen;
+    const tilattavat = new Set();
+    for (const kirja of aktiivisetKuormakirjat(peli)) {
+      for (const tunnus of kirja.elementit) {
+        if (peli.puuttuvat.includes(tunnus) && !peli.tilatut.some((t) => t.elementti.tunnus === tunnus)) tilattavat.add(tunnus);
+      }
+    }
+    if (tilattavat.size === 0) {
+      peli.pisteet += R.turhaTilausPisteet;
+      peli.viesti = { teksti: `Kaikki elementit ovat varastossa – turha tilaus ${R.turhaTilausPisteet} p`, laji: 'virhe', aikaS: peli.aikaS };
+      kirjaa(peli, 'Turha tilaus: mitään ei puuttunut.', 'virhe');
+      return { ok: false, tilatut: [] };
+    }
+    for (const tunnus of tilattavat) {
+      const malli = [...(peli.rikkoutuneet || []), ...peli.jono.flatMap((r) => r.elementit),
+        ...peli.laiturit.flatMap((l) => l.rekka?.elementit ?? []), ...peli.tulevat.flatMap((r) => r.elementit)]
+        .find((e) => e.tunnus === tunnus);
+      peli.tilatut.push({ elementti: { ...malli }, saapuuS: peli.aikaS + R.korvaavaToimitusS });
+      kirjaa(peli, `Tilattiin uusi elementti ${tunnus}.`, 'tilaus');
+    }
+    peli.viesti = { teksti: `Tilattu: ${[...tilattavat].join(', ')} – saapuu ${R.korvaavaToimitusS} s kuluttua`, laji: 'ok', aikaS: peli.aikaS };
+    return { ok: true, tilatut: [...tilattavat] };
+  }
+
+  // Sininen nappi: poista rekka varastoalueelta. Musta rekka poistuu ilmaiseksi,
+  // muita voi poistaa 3 kertaa ja jokaisesta menee 200 pistettä.
+  function poistaRekka(peli, rekkari) {
+    const R = SAANNOT.realistinen;
+    const laituri = peli.laiturit.find((l) => l.rekka?.rekkari === rekkari);
+    const rekka = laituri ? laituri.rekka : peli.jono.find((r) => r.rekkari === rekkari);
+    if (!rekka) return { ok: false, syy: 'Rekkaa ei löydy.' };
+    if (rekka.lahteeS != null) return { ok: false, syy: 'Rekka on jo lähdössä.' };
+    if (!rekka.musta) {
+      if (peli.poistoja >= R.poistoMaksimi) return { ok: false, syy: `Olet jo poistanut ${R.poistoMaksimi} rekkaa.` };
+      peli.poistoja += 1;
+      peli.pisteet += R.poistoPisteet;
+    }
+    if (laituri) { laituri.rekka = null; laituri.tila = luoKuormatila(peli.tehdas); } else peli.jono = peli.jono.filter((r) => r !== rekka);
+    const pois = new Set(rekka.kuormakirja.elementit);
+    peli.varasto = peli.varasto.filter((e) => !pois.has(e.tunnus));
+    peli.puuttuvat = peli.puuttuvat.filter((t) => !pois.has(t));
+    peli.tilatut = peli.tilatut.filter((t) => !pois.has(t.elementti.tunnus));
+    if (peli.alusta?.kuormaNumero === rekka.kuormakirja.numero) peli.alusta = null;
+    const teksti = rekka.musta ? `Musta rekka ${rekkari} poistettiin varastoalueelta.` : `Rekka ${rekkari} poistettiin varastoalueelta ${R.poistoPisteet} p.`;
+    peli.viesti = { teksti, laji: rekka.musta ? 'ok' : 'virhe', aikaS: peli.aikaS };
+    kirjaa(peli, teksti, 'poisto');
+    return { ok: true };
   }
 
   function onKuormassa(peli, tunnus) {
@@ -431,6 +553,7 @@
       peli.pisteet += SAANNOT.virhePisteet;
       peli.virheita += 1;
       peli.viesti = { teksti: `${tulos.syy} ${SAANNOT.virhePisteet} p`, laji: 'virhe', aikaS: peli.aikaS };
+      kirjaa(peli, `Virhe: ${tulos.syy}`, 'virhe');
       return tulos;
     }
     peli.koukku = null;
@@ -486,7 +609,7 @@
     SAANNOT, luoArpoja, luoRekka, luoKuormatila, tarkistaLasku, onValmis, puoltenPainot,
     seuraavaSeinapaikka, seuraavaKohde, nostaViimeinen, nostaPinosta, arvoSeinaelementti, arvoLaatta,
     uusiPeli, asetaLaiturit, paivita, nosta, laskeKoukusta, palautaKoukusta, nostaTakaisin, haeAlusta,
-    vieAlustaValmiskuormiin, odotusS, kiroileeko, laskeKuormanPisteet, saapumisvaliS, musiikinTempo, kuormatilanElementit,
+    vieAlustaValmiskuormiin, tilaaUusi, poistaRekka, odotusS, kiroileeko, laskeKuormanPisteet, saapumisvaliS, musiikinTempo, kuormatilanElementit,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else juuri.Peli = api;
