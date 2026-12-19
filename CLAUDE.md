@@ -94,6 +94,8 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 - Sininen nappi "Poista rekka varastoalueelta" näyttää rekkojen rekisterinumerot vaihtoehtoina.
 - Mustan rekan poisto on ilmainen eikä kuluta poistokertoja.
 - Oikealla lastausajallaan olevan rekan voi poistaa enintään 3 kertaa pelissä, ja jokainen poisto vähentää 200 pistettä.
+- Valmiista kiiretoimituksesta saa 300 pistettä 100 peruspisteen sijaan, ja odotusajan lisäpisteet lasketaan kuten muissakin kuormissa.
+- Mustan rekan täyttämisestä saa 50 lisäpistettä tavallisten kuormapisteiden lisäksi.
 
 ### Loppuraportti ja pistetaulu
 - Pelin loputtua näytetään raportti pisteistä sekä varastolla sattuneista tapahtumista aikajärjestyksessä.

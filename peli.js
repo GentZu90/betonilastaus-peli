@@ -43,6 +43,9 @@
       turhaTilausPisteet: -10,
       poistoMaksimi: 3,
       poistoPisteet: -200,
+      // ARVAUS: kiiretoimituksen 300 p korvaa kuorman 100 peruspistettä; odotusbonus säilyy.
+      kiireKuormaPisteet: 300,
+      mustaLisapisteet: 50, // mustan rekan täyttämisestä peruspisteiden lisäksi
     },
     laituriVaihtoehdot: [1, 2],
     kaksiLaituriaVahennysS: 15,
@@ -404,7 +407,10 @@
     const rekka = laituri.rekka;
     if (!rekka || rekka.lahteeS != null) return;
     rekka.lahteeS = peli.aikaS + SAANNOT.lahtoViiveS;
-    const saadut = laskeKuormanPisteet(odotusS(peli, rekka));
+    const R = SAANNOT.realistinen;
+    let saadut = laskeKuormanPisteet(odotusS(peli, rekka));
+    if (rekka.kiire) saadut += R.kiireKuormaPisteet - SAANNOT.kuormaPisteet;
+    if (rekka.musta) saadut += R.mustaLisapisteet;
     peli.pisteet += saadut;
     peli.valmiitKuormia += 1;
     peli.viesti = { teksti: `Kuorma ${rekka.kuormakirja.numero} valmis! +${saadut}`, laji: 'ok', aikaS: peli.aikaS };

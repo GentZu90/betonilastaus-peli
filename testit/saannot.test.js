@@ -364,3 +364,25 @@ test('tavallisella tasolla ei häiriöitä', () => {
   assert.equal(peli.puuttuvat.length, 0);
   assert.equal([...peli.jono].some((r) => r.musta || r.kiire), false);
 });
+
+// Lastaa laiturin rekan valmiiksi ja palauttaa kuormasta saadut pisteet.
+function kuormanPisteet(merkinta) {
+  const peli = realistinenPeli(4, { puuttuvaTodennakoisyys: 0, rikkoutumisTodennakoisyys: 0, mustaTodennakoisyys: 0, kiireTodennakoisyys: 0 });
+  P.paivita(peli, 0);
+  Object.assign(peli.laituri, merkinta);
+  const ennen = peli.pisteet;
+  lastaaOikein(peli, 'rekka');
+  assert.equal(peli.valmiitKuormia, 1);
+  return peli.pisteet - ennen;
+}
+
+test('realistinen: valmis kiiretoimitus antaa 300 p peruspisteiden 100 p sijaan', () => {
+  const tavallinen = kuormanPisteet({});
+  assert.equal(kuormanPisteet({ kiire: true }) - tavallinen, S.realistinen.kiireKuormaPisteet - S.kuormaPisteet);
+  assert.equal(S.realistinen.kiireKuormaPisteet, 300);
+});
+
+test('realistinen: mustan rekan täyttäminen antaa +50 p lisäpisteet', () => {
+  const tavallinen = kuormanPisteet({});
+  assert.equal(kuormanPisteet({ musta: true }) - tavallinen, 50);
+});
