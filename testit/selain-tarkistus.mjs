@@ -54,7 +54,6 @@ for (const tehdas of ['seina', 'laatta']) {
 {
   await sivu.clock.install();
   await sivu.goto(osoite);
-  await sivu.click('[data-toiminto="taso"][data-taso="4"]');
   await sivu.click('[data-toiminto="aloita"][data-tehdas="seina"]');
   await sivu.click('[data-toiminto="musiikki"]');
   await sivu.click('[data-toiminto="tilaa-uusi"]');

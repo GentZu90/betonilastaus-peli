@@ -24,7 +24,7 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 ### Peruskulku
 - Pelin alussa pelaaja valitsee tehtaan: seinätehdas, ontelolaattatehdas, Nurmijärvi (seinät) tai Hyrylä (ontelot).
 - Nurmijärvellä ja Hyrylässä varastossa on kaksinkertainen määrä elementtivaihtoehtoja (16 kuormaan kuulumatonta 8:n sijaan).
-- Pelin alussa pelaaja valitsee vaikeustason: Taso 1 (perus), GWP85, GWP70, GWP50 tai Realistinen; ne lyhentävät ensimmäistä saapumisväliä 0, 5, 10, 15 tai 0 s.
+- Peliä pelataan aina Realistisella tasolla; erillistä vaikeustason valintaa ei ole.
 - Rekkoja saapuu jonoon odottamaan; kullakin rekalla on rekisterinumero ja kalustotyyppi.
 - Ruudun yläreunassa näkyy lastattavan rekan kuormakirja: kuorman numero, rekan rekisterinumero ja lastattavien elementtien tunnukset.
 - Varastossa on paljon elementtejä, ja pelaaja hakee kuormakirjan elementit nosturilla.
@@ -79,14 +79,14 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 - Valmis rekka tööttää kahdesti lähtiessään.
 - Musiikin tempo on alussa 160 iskua minuutissa ja kasvaa 2 iskua jokaista sekuntia kohden, jonka saapumisväli on lyhentynyt (enintään 220).
 - Peli loppuu, kun jonossa odottaa 4 rekkaa yhtä aikaa.
-- Ensimmäinen saapumisväli on 70 s (vähennettynä vaikeustason sekunneilla), ja se lyhenee 5 s jokaisen valmiin kuorman jälkeen, kuitenkin vähintään 40 s:iin.
+- Ensimmäinen saapumisväli on 70 s ja se lyhenee 5 s jokaisen valmiin kuorman jälkeen, kuitenkin vähintään 40 s:iin.
 - Kalustotyypit arvotaan osuuksin: puoliperävaunu 60 %, täysperävaunu 30 %, raskas yhdistelmä 10 %.
 - Valmis rekka lähtee automaattisesti 2 s viimeisen elementin jälkeen, ja jonon seuraava rekka ajaa lastauspaikalle.
 - Virheellisesti laskettu tai kuormakirjaan kuulumaton elementti palaa nosturin koukkuun, ruutu välähtää punaisena ja pelaaja menettää 10 pistettä.
 - Valmiista kuormasta saa 100 pistettä ja lisäksi 1 pisteen jokaisesta sekunnista, jonka rekan odotusaika jäi alle 60 s:n.
 
 ### Realistinen taso
-- Realistisella tasolla rekan kuormakirjan yksi elementti puuttuu varastosta todennäköisyydellä 25 %.
+- Realistisella tasolla rekan kuormakirjan yksi elementti puuttuu varastosta todennäköisyydellä 10 %.
 - Nosturi rikkoo nostetun elementin todennäköisyydellä 5 %, ja ruudulle tulee ilmoitus rikkoutuneesta elementistä.
 - Punainen nappi "Elementti puuttuu / tilaa uusi" tilaa puuttuvat ja rikkoutuneet elementit, jotka saapuvat varastoon 15 s kuluttua; turha tilaus maksaa 10 pistettä.
 - Rekan saapuessa ruudulle voi tulla ilmoitus "KIIRETOIMITUS" ja jonoon lisärekka todennäköisyydellä 15 %.

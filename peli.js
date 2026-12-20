@@ -24,18 +24,14 @@
     kuormaPisteet: 100,
     nopeusbonusRajaS: 60,
     varastonHamayksia: 8,
-    // Vaikeustasot: saapumisväli alkaa näin monta sekuntia lyhyempänä kuin perustasolla.
+    // Ainoa pelitapa on Realistinen taso.
     tasot: [
-      { nimi: 'Taso 1', alkuvaliVahennysS: 0 },
-      { nimi: 'GWP85', alkuvaliVahennysS: 5 },
-      { nimi: 'GWP70', alkuvaliVahennysS: 10 },
-      { nimi: 'GWP50', alkuvaliVahennysS: 15 },
       { nimi: 'Realistinen', alkuvaliVahennysS: 0, realistinen: true },
     ],
     hyrylaVarastoKerroin: 2,
     // Realistinen taso: häiriöiden todennäköisyydet ja seuraukset.
     realistinen: {
-      puuttuvaTodennakoisyys: 0.25, // rekan kuormasta puuttuu yksi elementti varastosta
+      puuttuvaTodennakoisyys: 0.1, // rekan kuormasta puuttuu yksi elementti varastosta
       rikkoutumisTodennakoisyys: 0.05, // nosturi rikkoo nostetun elementin
       kiireTodennakoisyys: 0.15, // rekan saapuessa tulee lisäksi kiiretoimitus
       mustaTodennakoisyys: 0.15, // saapuva rekka on musta, ennakkoon tuleva rekka

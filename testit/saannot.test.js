@@ -4,6 +4,19 @@ const assert = require('node:assert/strict');
 const P = require('../peli.js');
 const S = P.SAANNOT;
 
+// Realistinen taso on ainoa pelitapa; tarkistetaan sen luvut ja kytketään
+// satunnaiset häiriöt pois perustesteistä, jotta ne pysyvät toistettavina.
+const HAIRIOTON = { puuttuvaTodennakoisyys: 0, rikkoutumisTodennakoisyys: 0, kiireTodennakoisyys: 0, mustaTodennakoisyys: 0 };
+const OIKEAT = { ...S.realistinen };
+test.beforeEach(() => Object.assign(S.realistinen, OIKEAT, HAIRIOTON));
+test('realistinen on ainoa taso ja puuttuvan elementin todennäköisyys on 10 %', () => {
+  assert.deepEqual(S.tasot.map((t) => t.nimi), ['Realistinen']);
+  assert.equal(OIKEAT.puuttuvaTodennakoisyys, 0.1);
+  assert.equal(OIKEAT.rikkoutumisTodennakoisyys, 0.05);
+  assert.equal(OIKEAT.kiireTodennakoisyys, 0.15);
+  assert.equal(OIKEAT.mustaTodennakoisyys, 0.15);
+});
+
 const seina = (tunnus, painoKg) => ({ tunnus, laji: 'seina', painoKg, korkeusMm: 3000 });
 const laatta = (tunnus, pituusMm, painoKg, kavennettu = false) => ({ tunnus, laji: 'laatta', pituusMm, painoKg, korkeusMm: 270, kavennettu });
 const kirja = (elementit, lastirajaKg = 40000) => ({ numero: 1, lastirajaKg, elementit: elementit.map((e) => e.tunnus) });
@@ -255,14 +268,11 @@ test('tunnukset: seinillä V-, SK-, SKE-, AS-, AN-; laatoilla P20–P50, ja nume
   }
 });
 
-test('vaikeustasot lyhentävät ensimmäistä saapumisväliä 0, 5, 10 ja 15 s', () => {
-  const odotetut = { 'Taso 1': 70, GWP85: 65, GWP70: 60, GWP50: 55, Realistinen: 70 };
-  S.tasot.forEach((taso, i) => {
-    const peli = P.uusiPeli('seina', 1, 1, { taso: i });
-    assert.equal(P.saapumisvaliS(peli), odotetut[taso.nimi]);
-    peli.valmiitKuormia = 50;
-    assert.equal(P.saapumisvaliS(peli), 40, 'alaraja pysyy 40 s');
-  });
+test('ensimmäinen saapumisväli on 70 s ja alaraja 40 s', () => {
+  const peli = P.uusiPeli('seina', 1, 1);
+  assert.equal(P.saapumisvaliS(peli), 70);
+  peli.valmiitKuormia = 50;
+  assert.equal(P.saapumisvaliS(peli), 40);
 });
 
 test('Hyrylässä varastossa on tuplasti kuormaan kuulumattomia elementtejä', () => {
@@ -288,13 +298,10 @@ test('kaksi lastauspaikkaa lyhentää saapumisväliä 15 s', () => {
 });
 
 // --- Realistinen taso ---
-const REAL = S.tasot.findIndex((t) => t.realistinen);
-const ALKUPERAISET = { ...S.realistinen };
-test.afterEach(() => Object.assign(S.realistinen, ALKUPERAISET));
-// Testi asettaa todennäköisyydet; ne palautetaan jokaisen testin jälkeen.
+// Testi asettaa todennäköisyydet; beforeEach palauttaa häiriöttömät arvot.
 function realistinenPeli(siemen = 1, muutokset = {}) {
   Object.assign(S.realistinen, muutokset);
-  return P.uusiPeli('seina', siemen, 1, { taso: REAL });
+  return P.uusiPeli('seina', siemen, 1, {});
 }
 
 test('realistinen: puuttuva elementti tilataan punaisesta napista ja saapuu 15 s päästä', () => {
@@ -358,7 +365,7 @@ test('realistinen: musta rekka poistuu ilmaiseksi, muita voi poistaa 3 × −200
   assert.equal(peli.pisteet, -600);
 });
 
-test('tavallisella tasolla ei häiriöitä', () => {
+test('häiriöt kytkettynä pois peli kulkee ilman puuttuvia ja mustia rekkoja', () => {
   const peli = P.uusiPeli('seina', 4);
   for (let i = 0; i < 20; i++) P.paivita(peli, 30);
   assert.equal(peli.puuttuvat.length, 0);
