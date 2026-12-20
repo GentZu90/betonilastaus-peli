@@ -116,11 +116,11 @@ test('arvottu kuormakirja on aina toteutettavissa rajojen sisällä', () => {
   }
 });
 
-test('jono: saapumisväli 70 s, lyhenee 5 s per kuorma, vähintään 40 s', () => {
+test('jono: saapumisväli 60 s, lyhenee 5 s per kuorma, vähintään 40 s', () => {
   const peli = P.uusiPeli('seina', 1);
-  assert.equal(P.saapumisvaliS(peli), 70);
+  assert.equal(P.saapumisvaliS(peli), 60);
   peli.valmiitKuormia = 3;
-  assert.equal(P.saapumisvaliS(peli), 55);
+  assert.equal(P.saapumisvaliS(peli), 45);
   peli.valmiitKuormia = 50;
   assert.equal(P.saapumisvaliS(peli), 40);
 });
@@ -224,7 +224,7 @@ test('vetomestari: valmis alusta siirtyy rekkaan ilman nosturia', () => {
 test('kaksi laituria: kaksi rekkaa lastataan yhtä aikaa', () => {
   const peli = P.uusiPeli('seina', 11, 2);
   P.paivita(peli, 0);
-  P.paivita(peli, 91); // toinen rekka saapuu ja ajaa toiselle laiturille
+  P.paivita(peli, 46); // toinen rekka saapuu ja ajaa toiselle laiturille
   assert.ok(peli.laiturit[0].rekka && peli.laiturit[1].rekka);
   assert.equal(peli.jono.length, 0);
   const kirja = peli.laiturit[1].rekka.kuormakirja;
@@ -251,10 +251,10 @@ test('laituri voidaan vähentää vain, kun toinen laituri on tyhjä', () => {
 test('musiikki kiihtyy, kun saapumisväli lyhenee', () => {
   const peli = P.uusiPeli('seina', 1);
   assert.equal(P.musiikinTempo(peli), 160);
-  peli.valmiitKuormia = 2; // väli 60 s
+  peli.valmiitKuormia = 2; // väli 50 s
   assert.equal(P.musiikinTempo(peli), 180);
   peli.valmiitKuormia = 50; // väli 40 s
-  assert.equal(P.musiikinTempo(peli), 220);
+  assert.equal(P.musiikinTempo(peli), 200);
 });
 
 test('tunnukset: seinillä V-, SK-, SKE-, AS-, AN-; laatoilla P20–P50, ja numero on nelinumeroinen', () => {
@@ -268,9 +268,9 @@ test('tunnukset: seinillä V-, SK-, SKE-, AS-, AN-; laatoilla P20–P50, ja nume
   }
 });
 
-test('ensimmäinen saapumisväli on 70 s ja alaraja 40 s', () => {
+test('ensimmäinen saapumisväli on 60 s ja alaraja 40 s', () => {
   const peli = P.uusiPeli('seina', 1, 1);
-  assert.equal(P.saapumisvaliS(peli), 70);
+  assert.equal(P.saapumisvaliS(peli), 60);
   peli.valmiitKuormia = 50;
   assert.equal(P.saapumisvaliS(peli), 40);
 });
@@ -288,13 +288,11 @@ test('Hyrylässä varastossa on tuplasti kuormaan kuulumattomia elementtejä', (
 
 test('kaksi lastauspaikkaa lyhentää saapumisväliä 15 s', () => {
   const peli = P.uusiPeli('seina', 1, 2);
-  assert.equal(P.saapumisvaliS(peli), 55);
-  peli.valmiitKuormia = 2;
   assert.equal(P.saapumisvaliS(peli), 45);
-  peli.valmiitKuormia = 3;
+  peli.valmiitKuormia = 1;
   assert.equal(P.saapumisvaliS(peli), 40, 'alaraja 40 s');
   const yksi = P.uusiPeli('seina', 1, 1);
-  assert.equal(P.saapumisvaliS(yksi), 70);
+  assert.equal(P.saapumisvaliS(yksi), 60);
 });
 
 // --- Realistinen taso ---

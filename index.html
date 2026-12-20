@@ -8,7 +8,7 @@
   <script>
     // Välimuistin ohitus: jos palvelimella on uudempi versio, ladataan sivu uudelleen sen versionumerolla.
     (function () {
-      var VERSIO = '15';
+      var VERSIO = '16';
       if (location.protocol === 'file:') return;
       fetch('versio.json', { cache: 'no-store' }).then(function (v) { return v.json(); }).then(function (tieto) {
         if (tieto.versio && tieto.versio !== VERSIO && location.search.indexOf('v=' + tieto.versio) < 0) {
@@ -17,12 +17,12 @@
       }).catch(function () {});
     })();
   </script>
-  <link rel="stylesheet" href="tyyli.css?v=15">
+  <link rel="stylesheet" href="tyyli.css?v=16">
 </head>
 <body>
   <main id="sovellus"></main>
-  <script src="peli.js?v=15"></script>
-  <script src="musiikki.js?v=15"></script>
-  <script src="kayttoliittyma.js?v=15"></script>
+  <script src="peli.js?v=16"></script>
+  <script src="musiikki.js?v=16"></script>
+  <script src="kayttoliittyma.js?v=16"></script>
 </body>
 </html>

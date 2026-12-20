@@ -77,9 +77,9 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 ### Jono, pisteet ja häviö
 - Kuljettaja alkaa kiroilla puhekuplassa, kun hän on odottanut 60 s, ja hänestä kuuluu mutinaa kiroilun alkaessa ja 20 s välein.
 - Valmis rekka tööttää kahdesti lähtiessään.
-- Musiikin tempo on alussa 160 iskua minuutissa ja kasvaa 2 iskua jokaista sekuntia kohden, jonka saapumisväli on lyhentynyt (enintään 220).
+- Musiikin tempo on alussa 160 iskua minuutissa ja kasvaa 2 iskua jokaista sekuntia kohden, jonka saapumisväli on lyhentynyt (enintään 220; 60 s:n alkuvälillä käytännössä 200).
 - Peli loppuu, kun jonossa odottaa 4 rekkaa yhtä aikaa.
-- Ensimmäinen saapumisväli on 70 s ja se lyhenee 5 s jokaisen valmiin kuorman jälkeen, kuitenkin vähintään 40 s:iin.
+- Ensimmäinen saapumisväli on 60 s ja se lyhenee 5 s jokaisen valmiin kuorman jälkeen, kuitenkin vähintään 40 s:iin.
 - Kalustotyypit arvotaan osuuksin: puoliperävaunu 60 %, täysperävaunu 30 %, raskas yhdistelmä 10 %.
 - Valmis rekka lähtee automaattisesti 2 s viimeisen elementin jälkeen, ja jonon seuraava rekka ajaa lastauspaikalle.
 - Virheellisesti laskettu tai kuormakirjaan kuulumaton elementti palaa nosturin koukkuun, ruutu välähtää punaisena ja pelaaja menettää 10 pistettä.

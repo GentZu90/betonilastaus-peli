@@ -16,7 +16,7 @@
       pinoMaxKpl: 4, pinoMaxKorkeusMm: 3000, pankkoMaxEtaisyysMm: 300 },
     kiroiluRajaS: 60,
     jonoMaksimi: 4,
-    saapumisvaliAlkuS: 70,
+    saapumisvaliAlkuS: 60,
     saapumisvaliLyheneeS: 5,
     saapumisvaliMinS: 40,
     lahtoViiveS: 2,
