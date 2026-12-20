@@ -66,10 +66,6 @@ button.sininen small { display: block; font-size: 12px; font-weight: 400; }
 .pistetaulu small { color: #5b6875; }
 
 /* Alkuvalikko */
-.tasovalinta { display: grid; grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); gap: 4px; margin-top: 8px; }
-.tasovalinta button { display: flex; flex-direction: column; align-items: center; font-weight: 700; font-size: 13px; padding: 4px 0; }
-.tasovalinta button small { font-weight: 400; font-size: 11px; }
-.tasovalinta button.valittu { background: #b71c1c; color: #fff; border-color: #b71c1c; }
 .hyryla { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .hyryla .hyryla-nappi { background: #2e7d32; font-size: 16px; }
 .pienet { font-size: 12px; margin: 4px 0 0; }

@@ -8,7 +8,6 @@
   let edellinenAika = 0;
   let valitsemassaAlustaa = false;
   let musiikkiHaluttu = true;
-  let valittuTaso = 0;
   let valitsemassaPoistoa = false;
 
   const t = (kg) => (kg / 1000).toFixed(1).replace('.', ',') + ' t';
@@ -51,7 +50,6 @@
         <p class="joulutoivotus">Hyvää joulua lastaamolta!</p>
         <p>Lastaa kuormakirjan elementit rekkaan oikeassa järjestyksessä ennen kuin kuskit menettävät hermonsa.</p>
         ${rekkaSvg({ rekkari: 'PAR-100' }, true)}
-        <div class="tasovalinta">${S.tasot.map((tv, i) => `<button class="${valittuTaso === i ? 'valittu' : ''}" data-toiminto="taso" data-taso="${i}">${esc(tv.nimi)}${tv.alkuvaliVahennysS ? `<small>−${tv.alkuvaliVahennysS} s</small>` : '<small>perus</small>'}</button>`).join('')}</div>
         <button class="iso" data-toiminto="aloita" data-tehdas="seina">Seinätehdas</button>
         <button class="iso" data-toiminto="aloita" data-tehdas="laatta">Ontelolaattatehdas</button>
         <div class="hyryla">
@@ -342,7 +340,7 @@
     const d = nappi.dataset;
     switch (d.toiminto) {
       case 'aloita':
-        peli = P.uusiPeli(d.tehdas, Date.now(), 1, { taso: valittuTaso, hyryla: d.hyryla === '1' });
+        peli = P.uusiPeli(d.tehdas, Date.now(), 1, { hyryla: d.hyryla === '1' });
         P.paivita(peli, 0);
         valitsemassaAlustaa = false;
         valitsemassaPoistoa = false;
@@ -356,7 +354,6 @@
         if (window.Musiikki) { if (musiikkiHaluttu) window.Musiikki.kaynnista(); else window.Musiikki.pysayta(); }
         break;
       case 'valikko': peli = null; alkuvalikko(); return;
-      case 'taso': valittuTaso = Number(d.taso); alkuvalikko(); return;
       case 'nosta': if (P.nosta(peli, d.tunnus) === 'rikki') virheValahdys(); break;
       case 'tilaa-uusi': if (!P.tilaaUusi(peli).ok) virheValahdys(); break;
       case 'poisto-valinta': valitsemassaPoistoa = !valitsemassaPoistoa; break;
