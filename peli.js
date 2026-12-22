@@ -444,6 +444,8 @@
       if (l.rekka && l.rekka.lahteeS != null && peli.aikaS >= l.rekka.lahteeS) {
         const lahtenyt = new Set(l.rekka.kuormakirja.elementit);
         peli.varasto = peli.varasto.filter((e) => !lahtenyt.has(e.tunnus));
+        // Samalle kuormalle haettu keskeneräinen alusta vapautuu, muuten vetomestari jäisi jumiin.
+        if (peli.alusta?.kuormaNumero === l.rekka.kuormakirja.numero) peli.alusta = null;
         l.rekka = null;
       }
     }

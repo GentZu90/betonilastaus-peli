@@ -391,3 +391,17 @@ test('realistinen: mustan rekan täyttäminen antaa +50 p lisäpisteet', () => {
   const tavallinen = kuormanPisteet({});
   assert.equal(kuormanPisteet({ musta: true }) - tavallinen, 50);
 });
+
+test('vetomestarin keskeneräinen alusta vapautuu, kun saman kuorman rekka lähtee täytenä', () => {
+  const peli = P.uusiPeli('seina', 11);
+  const rekka = peli.tulevat[0];
+  P.haeAlusta(peli, rekka.kuormakirja.numero);
+  P.paivita(peli, 0);
+  for (const e of rekka.elementit) {
+    assert.equal(P.nosta(peli, e.tunnus), true);
+    assert.equal(P.laskeKoukusta(peli, 'rekka', rekka.kuormakirja.sijainnit[e.tunnus]).ok, true);
+  }
+  assert.ok(peli.alusta);
+  P.paivita(peli, S.lahtoViiveS + 0.1);
+  assert.equal(peli.alusta, null);
+});
