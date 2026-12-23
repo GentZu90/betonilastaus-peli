@@ -100,6 +100,10 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 - Valmiista kiiretoimituksesta saa 300 pistettä 100 peruspisteen sijaan, ja odotusajan lisäpisteet lasketaan kuten muissakin kuormissa.
 - Mustan rekan täyttämisestä saa 50 lisäpistettä tavallisten kuormapisteiden lisäksi.
 
+### Aloitussivu (versio 2.0)
+- Aloitussivulla näkyy aina vastuuvapaus: peli ei ole Parma Consoliksen virallinen, ja sen on tehnyt yksityishenkilö @Eetu Lahtinen.
+- Ohje kerrotaan yhden työvuoron tarinana, jossa mainitaan jokainen Realistisen tason vaikeus.
+
 ### Loppuraportti ja pistetaulu
 - Pelin loputtua näytetään raportti pisteistä sekä varastolla sattuneista tapahtumista aikajärjestyksessä.
 - Pelaaja voi tallentaa pisteet nimimerkillä laitteen omaan pistetauluun.

@@ -100,7 +100,10 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .tehtaat { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: auto; }
 .tehtaat button { text-align: left; background: var(--paperi); color: var(--muste); border-radius: 4px 4px 8px 8px; border-top: 6px solid var(--lato); padding: 9px 12px 11px; min-height: 66px; box-shadow: 0 8px 20px rgba(15, 4, 5, .45); transition: transform .1s; }
 .tehtaat button:active { transform: scale(.97); } .tehtaat b { display: block; font-weight: 800; font-size: 23px; line-height: 1.05; } .tehtaat span { font-size: 15px; color: #55524a; }
-#alku details { margin-top: 12px; font-size: 17px; } #alku summary { min-height: 44px; line-height: 44px; font-weight: 700; } #alku ol { padding-left: 20px; } #alku li { margin: 4px 0; }
+#alku details { margin-top: 12px; font-size: 17px; } #alku summary { min-height: 44px; line-height: 44px; font-weight: 700; } #alku details[open] { background: rgba(24, 10, 12, .9); border-radius: 8px; padding: 0 14px 14px; }
+.ohje { line-height: 1.32; } .ohje h3 { font-weight: 800; font-size: 22px; line-height: 1.1; color: var(--kelta); margin: 18px 0 3px; } .ohje h3:first-child { margin-top: 0; }
+.ohje ul { padding-left: 18px; margin-top: 6px; } .ohje li { margin: 6px 0; } .ohje b { font-weight: 700; }
+.vastuu { margin-top: 8px; padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, .25); font-size: 15px; color: #e4dcd8; } .vastuu b { font-weight: 700; color: #fff; }
 .linkki { display: block; width: 100%; text-align: center; font-weight: 700; font-size: 18px; line-height: 48px; border-radius: 8px; background: var(--sini); color: #fff; text-decoration: none; margin: 8px 0; }
 
 /* Arkit ja vuororaportti */

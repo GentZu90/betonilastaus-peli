@@ -61,6 +61,7 @@ async function tarkistaKieli(sivu, nimi, kieli) {
     }
     return { suomea: [...suomea], leikkaantuu: [...leikkaantuu] };
   }, SUOMEA.source);
+  if (await sivu.locator('#alku').isVisible()) vaadi(await sivu.evaluate(() => /Parma Consoli[^]*@Eetu Lahtinen/.test(document.querySelector('.vastuu').innerText) && document.querySelectorAll('.ohje li').length === 11 && !/undefined|NaN/.test(document.querySelector('.ohje').textContent)), `${nimi}: vastuuvapaus tai ohje puuttuu`);
   if (kieli === 'en') vaadi(!suomea.length, `${nimi}: suomea englanninkielisessä pelissä: ${suomea.join(' | ')}`);
   vaadi(!leikkaantuu.length, `${nimi}: teksti ei mahdu: ${leikkaantuu.join(' | ')}`);
 }
@@ -194,7 +195,7 @@ async function aanet() {
 }
 
 const alku = await avaa(844); await aja(alku, 6); await mittaa(alku); await tarkistaKieli(alku, 'alku', 'fi'); await kuva(alku, 'v2-alku.png');
-await alku.click('[data-kieli="en"]'); await alku.click('#alku summary'); await aja(alku, 2); await tarkistaKieli(alku, 'alku', 'en'); await mittaa(alku); await kuva(alku, 'v2-alku-ohjeet-en.png');
+await alku.click('[data-kieli="en"]'); await alku.click('#alku summary'); await aja(alku, 2); await tarkistaKieli(alku, 'alku', 'en'); await mittaa(alku); await kuva(alku, 'v2-alku-ohjeet-en.png'); await alku.evaluate(() => { document.querySelector('#alku').scrollTop = 1e6; }); await kuva(alku, 'v2-alku-ohjeet-en-loppu.png');
 await alku.click('#alku summary'); await kuva(alku, 'v2-alku-en.png'); await alku.click('[data-kieli="fi"]'); await tarkistaKieli(alku, 'alku', 'fi');
 vaadi(await alku.evaluate(() => /Betoni/.test(document.querySelector('h1').textContent)), 'alku: kieli ei vaihtunut takaisin suomeksi'); await alku.close();
 const tulokset = await Promise.allSettled([pelaa('seina', 844, 'fi'), pelaa('laatta', 664, 'en'), pelaa('seina', 664, 'en'), koeajo('seina', 'en'), koeajo('laatta', 'fi'), aanet()]);

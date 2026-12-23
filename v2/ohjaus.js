@@ -42,27 +42,52 @@
         ${nappi(T('Seinätehdas', 'Wall plant'), T('Väliseinät ja julkisivut', 'Partitions and façades'), 'seina', 0)}${nappi(T('Ontelotehdas', 'Hollow core plant'), T('Laatat kahteen pinoon', 'Slabs in two stacks'), 'laatta', 0)}
         ${nappi('Nurmijärvi', T('Seinät, varasto tuplana', 'Walls, double stock'), 'seina', 1)}${nappi('Hyrylä', T('Ontelot, varasto tuplana', 'Hollow core, double stock'), 'laatta', 1)}
       </div>
-      <details ${auki}><summary>${T('Näin pelaat', 'How to play')}</summary><ol>${ohjeet().map((o) => `<li>${o}</li>`).join('')}</ol></details>`;
+      <details ${auki}><summary>${T('Näin pelaat', 'How to play')}</summary><div class="ohje">${ohje()}</div></details>
+      <aside class="vastuu"><b>${T('Vastuuvapaus', 'Disclaimer')}</b> ${T('Tämä ei ole Parma Consoliksen virallinen peli. Pelin on tehnyt yksityishenkilö @Eetu Lahtinen.', 'This is not an official Parma Consolis game. It was made by a private individual, @Eetu Lahtinen.')}</aside>`;
   }
-  function ohjeet() {
-    const poisto = -S.realistinen.poistoPisteet;
+  // Ohje kerrotaan yhden työvuoron tarinana; luvut tulevat pelin säännöistä.
+  function ohje() {
+    const R = S.realistinen, pros = (x) => Math.round(x * 100), virhe = -S.virhePisteet, turha = -R.turhaTilausPisteet, poisto = -R.poistoPisteet;
+    const luku = (otsikko, johdanto, kohdat) => `<h3>${otsikko}</h3><p>${johdanto}</p>${kohdat.length ? `<ul>${kohdat.map((k) => `<li>${k}</li>`).join('')}</ul>` : ''}`;
     return K.nyt === 'en' ? [
-      'Tap an element in the yard that is on the load sheet. The crane picks it up.',
-      'Tap the spot on the truck shown on the load sheet. Load in the order of the list.',
-      'Swipe the yard sideways if you can’t see an element. If it isn’t there, press the red button.',
-      'To lift a loaded element back up, tap it while the hook is empty.',
-      'Use the yard tractor to load a trailer in advance for a coming truck.',
-      `You can send a black truck away for free with the blue button. Other trucks cost ${poisto} points.`,
-      `The game ends when there are ${S.jonoMaksimi} trucks in the queue.`,
-    ] : [
-      'Napauta varastosta elementti, joka lukee kuormakirjassa. Nosturi hakee sen.',
-      'Napauta rekan paikkaa, jonka kuormakirja kertoo. Lastaa listan järjestyksessä.',
-      'Pyyhkäise varastoa sivulle, jos elementtiä ei näy. Jos sitä ei löydy, paina punaista nappia.',
-      'Lastattu elementti nousee takaisin koukkuun, kun napautat sitä tyhjällä koukulla.',
-      'Vetomestarilla lastaat alustan valmiiksi tulevalle rekalle.',
-      `Mustan rekan saat pois sinisellä napilla ilmaiseksi. Muista rekoista menee ${poisto} pistettä.`,
-      `Peli loppuu, kun jonossa on ${S.jonoMaksimi} rekkaa.`,
-    ];
+      luku('The last shift before Christmas', 'Snow is falling and Christmas songs are playing on the radio. The others have already gone for mulled wine, and you are alone at the crane controls. The building sites want their elements before the holidays.', []),
+      luku('The first truck backs in', 'The driver hands you the load sheet. It tells you what to load, where and in which order.', [
+        '<b>Pick up:</b> tap an element in the yard that is on the load sheet. Swipe the yard sideways to see more.',
+        '<b>Load:</b> tap the spot on the truck shown on the load sheet. Follow the order of the list.',
+        `<b>Mistakes:</b> a wrong spot costs ${virhe} points. To lift a loaded element back up, tap it while the hook is empty.`,
+      ]),
+      luku('Then things go wrong', 'The phone rings, something cracks and headlights appear at the gate.', [
+        `<b>Missing element:</b> one element is missing from ${pros(R.puuttuvaTodennakoisyys)}% of loads. Order it with the red button. It arrives in ${R.korvaavaToimitusS} seconds, but a needless order costs ${turha} points.`,
+        `<b>Broken element:</b> the crane breaks ${pros(R.rikkoutumisTodennakoisyys)}% of the elements it lifts. The red button helps here too.`,
+        `<b>Rush delivery:</b> an extra truck may join the queue without warning. A finished rush load gives ${R.kiireKuormaPisteet} base points instead of ${S.kuormaPisteet}.`,
+        `<b>Black truck:</b> it comes too early. Load it for ${R.mustaLisapisteet} extra points, or send it away for free with the blue button.`,
+        `<b>Removing other trucks:</b> you can do it ${R.poistoMaksimi} times, and each one costs ${poisto} points.`,
+      ]),
+      luku('The queue grows', `Every finished load brings the next truck sooner, and the music speeds up too. After ${S.kiroiluRajaS} seconds of waiting, the drivers start to swear.`, [
+        '<b>Yard tractor:</b> load a trailer in advance for a coming truck. The truck then takes it straight away.',
+        '<b>Two docks:</b> choose 2 trucks at the top to load two at once. Trucks then arrive more often.',
+        `<b>Game over:</b> when there are ${S.jonoMaksimi} trucks in the queue, the gate closes and you get your shift report.`,
+      ]),
+    ].join('') : [
+      luku('Viimeinen vuoro ennen joulua', 'Lunta sataa ja radiossa soivat joululaulut. Muut ovat jo lähteneet glögille, ja sinä olet yksin nosturin ohjaimissa. Työmaat haluavat elementtinsä ennen pyhiä.', []),
+      luku('Ensimmäinen rekka peruuttaa laituriin', 'Kuljettaja ojentaa kuormakirjan. Siinä lukee, mitä lastataan, mihin ja missä järjestyksessä.', [
+        '<b>Nosta:</b> napauta varastosta elementti, joka lukee kuormakirjassa. Pyyhkäise varastoa sivulle, niin näet lisää.',
+        '<b>Lastaa:</b> napauta rekan paikkaa, jonka kuormakirja kertoo. Etene listan järjestyksessä.',
+        `<b>Virheet:</b> väärä paikka maksaa ${virhe} pistettä. Lastattu elementti nousee takaisin koukkuun, kun napautat sitä tyhjällä koukulla.`,
+      ]),
+      luku('Sitten kaikki menee pieleen', 'Puhelin soi, jossain rasahtaa ja portille ilmestyy ajovalot.', [
+        `<b>Puuttuva elementti:</b> ${pros(R.puuttuvaTodennakoisyys)} %:sta kuormia puuttuu yksi elementti. Tilaa se punaisella napilla. Se tulee ${R.korvaavaToimitusS} sekunnissa, mutta turha tilaus maksaa ${turha} pistettä.`,
+        `<b>Rikkoutunut elementti:</b> nosturi rikkoo ${pros(R.rikkoutumisTodennakoisyys)} % nostetuista elementeistä. Punainen nappi auttaa tässäkin.`,
+        `<b>Kiiretoimitus:</b> jonoon voi tulla lisärekka varoittamatta. Valmiista kiirekuormasta saa ${R.kiireKuormaPisteet} peruspistettä ${S.kuormaPisteet} pisteen sijaan.`,
+        `<b>Musta rekka:</b> se tulee liian aikaisin. Lastaa se ja saat ${R.mustaLisapisteet} lisäpistettä, tai poista se ilmaiseksi sinisellä napilla.`,
+        `<b>Muiden rekkojen poisto:</b> voit tehdä sen ${R.poistoMaksimi} kertaa, ja jokainen maksaa ${poisto} pistettä.`,
+      ]),
+      luku('Jono kasvaa', `Jokainen valmis kuorma tuo seuraavan rekan nopeammin, ja musiikkikin kiihtyy. Kun kuljettaja on odottanut ${S.kiroiluRajaS} sekuntia, hän alkaa kiroilla.`, [
+        '<b>Vetomestari:</b> lastaa alusta valmiiksi tulevalle rekalle. Rekka saa sen heti kyytiin.',
+        '<b>Kaksi laituria:</b> valitse yläreunasta 2 rekkaa, niin lastaat kahta yhtä aikaa. Silloin rekkoja tulee tiheämmin.',
+        `<b>Peli loppuu:</b> kun jonossa on ${S.jonoMaksimi} rekkaa, portti menee kiinni ja saat vuororaportin.`,
+      ]),
+    ].join('');
   }
   // Kieli vaihtuu heti koko aloitusruutuun, taustan 3D-pihaan ja sivun tietoihin.
   function paivitaKieli() {
