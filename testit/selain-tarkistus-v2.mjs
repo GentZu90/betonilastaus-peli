@@ -22,7 +22,7 @@ const selain = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swi
 const virheet = [];
 let leveysMax = 0;
 
-async function avaa(korkeus) {
+async function avaa(korkeus, kieli = 'fi') {
   const sivu = await selain.newPage({ viewport: { width: 390, height: korkeus }, hasTouch: true });
   sivu.on('console', (v) => { if (v.type() === 'error') virheet.push(v.text()); });
   sivu.on('pageerror', (v) => virheet.push(String(v.stack || v)));
@@ -31,12 +31,33 @@ async function avaa(korkeus) {
   await sivu.addInitScript(() => { window.requestAnimationFrame = () => 0; });
   await sivu.goto(osoite);
   await sivu.waitForFunction(() => window.Testi);
+  if (kieli !== 'fi') await sivu.click(`[data-kieli="${kieli}"]`);
   return sivu;
 }
 const aja = (sivu, s) => sivu.evaluate((s_) => { for (let i = 0; i < s_ * 20; i++) window.Testi.askel(0.05, false); }, s);
 const mittaa = async (sivu) => { leveysMax = Math.max(leveysMax, await sivu.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth))); };
 const kuva = async (sivu, nimi) => { if (process.env.KUVAT) { await sivu.evaluate(() => window.Testi.askel(0.016, true)); await sivu.screenshot({ path: path.join(process.env.KUVAT, nimi), timeout: 60000 }); } };
 const vaadi = (ehto, teksti) => { if (!ehto) virheet.push(teksti); };
+
+// Englanninkielisessä pelissä ei saa näkyä suomea, eikä teksti saa valua kehyksensä yli kummallakaan kielellä.
+const SUOMEA = /[äöåÄÖ]|\b(rekka|rekkaa|kuorma|laituri|alusta|jono|seuraava|elementti|tilaa|peru|poista|koukku|koukussa|palauta|virhe|valmis|paikka|pino|vasen|oikea|kpl|yht|kiire|musta|saapuu|uusi|tallenna|pisteet|p)\b/i;
+async function tarkistaKieli(sivu, nimi, kieli) {
+  const { suomea, leikkaantuu } = await sivu.evaluate((lahde) => {
+    const muoto = new RegExp(lahde, 'i'), suomea = new Set(), leikkaantuu = new Set(), nakyy = (e) => e.getClientRects().length > 0;
+    const kaikki = [...document.querySelectorAll('#nayttamo *')].filter((e) => nakyy(e) || e.closest('details'));
+    for (const e of kaikki) {
+      const omat = [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data.trim()).filter(Boolean);
+      for (const x of [...omat, e.getAttribute('aria-label') || '', e.title || '']) if (!e.closest('.kieli') && muoto.test(x.replace(/Nurmijärvi|Hyrylä/g, ''))) suomea.add(x);
+    }
+    for (const e of document.querySelectorAll('#koukku em, #napit b, #napit span, .kirja h2, .kirja li, .kirja p, #tehdas span, #paikat span, .tehtaat b, .tehtaat span, .otsikko h1')) {
+      const v = document.createRange(); v.selectNodeContents(e); const r = v.getBoundingClientRect(), kehys = (e.closest('button, .kirja, #koukku, #tehdas') || document.body).getBoundingClientRect();
+      if (nakyy(e) && (r.right > kehys.right + 1 || r.left < kehys.left - 1)) leikkaantuu.add(e.textContent.trim());
+    }
+    return { suomea: [...suomea], leikkaantuu: [...leikkaantuu] };
+  }, SUOMEA.source);
+  if (kieli === 'en') vaadi(!suomea.length, `${nimi}: suomea englanninkielisessä pelissä: ${suomea.join(' | ')}`);
+  vaadi(!leikkaantuu.length, `${nimi}: teksti ei mahdu: ${leikkaantuu.join(' | ')}`);
+}
 
 // Napauttaa elementtiä varastosta oikealla kosketuksella; pyyhkäisee ensin näkyviin.
 async function napauta(sivu, tunnus) {
@@ -45,13 +66,14 @@ async function napauta(sivu, tunnus) {
   await sivu.touchscreen.tap(p.x, p.y);
 }
 
-async function pelaa(tehdas, korkeus) {
-  const sivu = await avaa(korkeus), nimi = `${tehdas} ${korkeus}`;
+async function pelaa(tehdas, korkeus, kieli) {
+  const sivu = await avaa(korkeus, kieli), nimi = `${tehdas} ${korkeus} ${kieli}`, tarkista = () => tarkistaKieli(sivu, nimi, kieli);
+  await tarkista();
   // Häiriöt pois, jotta kulku on toistettava; koeajo pelaa ne mukana.
   await sivu.evaluate(() => { for (const k of ['puuttuvaTodennakoisyys', 'rikkoutumisTodennakoisyys', 'kiireTodennakoisyys', 'mustaTodennakoisyys']) window.Peli.SAANNOT.realistinen[k] = 0; });
   await sivu.click(`[data-tehdas="${tehdas}"][data-hyryla="0"]`);
   vaadi(await sivu.evaluate(() => window.Aani.soiko()), `${nimi}: musiikki ei käynnistynyt`);
-  await aja(sivu, 3);
+  await aja(sivu, 3); await tarkista();
 
   // 1. Koko rekka täyteen kosketuksilla lastausohjeen mukaan.
   const kirja = await sivu.evaluate(() => { const r = window.Testi.peli.laituri; return { ...r.kuormakirja }; });
@@ -59,7 +81,7 @@ async function pelaa(tehdas, korkeus) {
     await napauta(sivu, tunnus);
     vaadi((await sivu.evaluate(() => window.Testi.peli.koukku?.tunnus)) === tunnus, `${nimi}: napautus ei nostanut elementtiä ${tunnus}`);
     await sivu.click(`#lavat [data-alue="rekka"][data-kohde="${kirja.sijainnit[tunnus]}"]`);
-    if (tunnus === kirja.elementit[1]) { await aja(sivu, 1.2); await kuva(sivu, `v2-${tehdas}-${korkeus}.png`); }
+    if (tunnus === kirja.elementit[1]) { await aja(sivu, 1.2); await tarkista(); await kuva(sivu, `v2-${tehdas}-${korkeus}.png`); }
   }
   vaadi((await sivu.evaluate(() => window.Testi.peli.valmiitKuormia)) === 1, `${nimi}: kuorma ei valmistunut`);
   await aja(sivu, 10);
@@ -67,12 +89,12 @@ async function pelaa(tehdas, korkeus) {
 
   // 2. Alusta vetomestarilla ja siirto rekkaan.
   await sivu.click('[data-toiminto="hae-alusta"]');
-  await sivu.click('[data-toiminto="valitse-alusta"]');
-  await aja(sivu, 2);
+  await tarkista(); await sivu.click('[data-toiminto="valitse-alusta"]');
+  await aja(sivu, 2); await tarkista();
   const alusta = await sivu.evaluate(() => ({ ...window.Testi.peli.alusta.kuormakirja }));
   for (const tunnus of alusta.elementit) { await napauta(sivu, tunnus); await sivu.click(`#lavat [data-alue="alusta"][data-kohde="${alusta.sijainnit[tunnus]}"]`); await aja(sivu, 1); }
   await kuva(sivu, `v2-${tehdas}-${korkeus}-alusta.png`);
-  await sivu.click('[data-toiminto="vie-alusta"]');
+  await sivu.click('[data-toiminto="vie-alusta"]'); await tarkista();
   await aja(sivu, 120);
   vaadi(await sivu.evaluate(() => window.Testi.peli.valmiitKuormia >= 2 && window.Testi.peli.valmiskuormat.length === 0), `${nimi}: alusta ei siirtynyt rekkaan`);
 
@@ -81,6 +103,7 @@ async function pelaa(tehdas, korkeus) {
   if (r2) {
     await napauta(sivu, r2.t);
     await sivu.click(`#lavat [data-alue="rekka"][data-kohde="${{ 2: '3', vasen: 'oikea' }[r2.k]}"]`);
+    await tarkista();
     vaadi(await sivu.evaluate((p) => window.Testi.peli.pisteet === p - 10 && !!window.Testi.peli.koukku, r2.p), `${nimi}: väärä paikka ei maksanut 10 pistettä`);
     await sivu.click('[data-toiminto="palauta"]');
   } else virheet.push(`${nimi}: rekkaa ei tullut laiturille`);
@@ -89,7 +112,7 @@ async function pelaa(tehdas, korkeus) {
   await sivu.click('[data-toiminto="laiturit"][data-lkm="2"]');
   await sivu.click('[data-toiminto="tilaa-uusi"]');
   await sivu.click('[data-toiminto="poisto-valinta"]');
-  await mittaa(sivu); await kuva(sivu, `v2-${tehdas}-${korkeus}-poisto.png`);
+  await tarkista(); await mittaa(sivu); await kuva(sivu, `v2-${tehdas}-${korkeus}-poisto.png`);
   await sivu.click('[data-toiminto="poista-rekka"]');
   vaadi((await sivu.evaluate(() => window.Testi.peli.poistoja)) === 1, `${nimi}: rekan poisto ei toiminut`);
   await sivu.click('#aani'); await sivu.click('#aani');
@@ -97,18 +120,22 @@ async function pelaa(tehdas, korkeus) {
   await sivu.click('#aani');
 
   // 5. Peli loppuun ja pisteiden tallennus.
-  await aja(sivu, 330); await sivu.waitForSelector('#nimimerkki', { timeout: 15000 });
+  await aja(sivu, 330); await sivu.waitForSelector('#nimimerkki', { timeout: 15000 }); await tarkista();
   await mittaa(sivu); await sivu.fill('#nimimerkki', 'Testaaja'); await sivu.click('[data-toiminto="tallenna-pisteet"]');
   vaadi(await sivu.evaluate(() => JSON.parse(localStorage.getItem('betonilastaus-pisteet') || '[]').some((x) => x.nimi === 'Testaaja')), `${nimi}: pisteet eivät tallentuneet`);
-  await kuva(sivu, `v2-${tehdas}-${korkeus}-loppu.png`);
+  await tarkista(); await kuva(sivu, `v2-${tehdas}-${korkeus}-loppu.png`);
   await sivu.click('[data-toiminto="uudestaan"]'); await aja(sivu, 1);
   vaadi(await sivu.evaluate(() => !window.Testi.peli.ohi && window.Testi.peli.aikaS < 3), `${nimi}: uusi vuoro ei alkanut`);
+  // 6. Kielivalinta säilyy, kun sivu avataan uudelleen, ja pistetaulu tallentaa tehtaan aina suomeksi.
+  vaadi(await sivu.evaluate(() => /tehdas$/.test(JSON.parse(localStorage.getItem('betonilastaus-pisteet'))[0].tehdas)), `${nimi}: tehdas ei tallentunut suomeksi`);
+  await sivu.reload(); await sivu.waitForFunction(() => window.Testi);
+  vaadi(await sivu.evaluate((k) => document.documentElement.lang === k && document.querySelector('.kieli [aria-pressed="true"]').dataset.kieli === k, kieli), `${nimi}: kielivalinta ei säilynyt`);
   await sivu.close();
 }
 
 // Pitkä koeajo: botti pelaa kaikilla häiriöillä, eikä kuva saa jäädä jälkeen pelin tilasta.
-async function koeajo(tehdas) {
-  const sivu = await avaa(844);
+async function koeajo(tehdas, kieli) {
+  const sivu = await avaa(844, kieli);
   await sivu.click(`[data-tehdas="${tehdas}"][data-hyryla="1"]`);
   const tulos = await sivu.evaluate(() => {
     const T = window.Testi, P = window.Peli, p = T.peli; let jonoMax = 0;
@@ -128,10 +155,13 @@ async function koeajo(tehdas) {
       T.askel(0.05, false);
       jonoMax = Math.max(jonoMax, T.nakyma.tehtavia);
     }
-    return { jonoMax, aika: Math.round(p.aikaS), kuormia: p.valmiitKuormia, pisteet: p.pisteet };
+    const kaantamatta = p.loki.map((r) => r.teksti).filter((x) => window.Kieli.kaanna(x) === null);
+    return { kaantamatta, jonoMax, aika: Math.round(p.aikaS), kuormia: p.valmiitKuormia, pisteet: p.pisteet };
   });
   console.log(`koeajo ${tehdas}: ${tulos.kuormia} kuormaa, ${tulos.aika} s, ${tulos.pisteet} p, nosturin työjono enintään ${tulos.jonoMax}`);
   vaadi(tulos.kuormia >= 5, `koeajo ${tehdas}: vain ${tulos.kuormia} kuormaa`);
+  vaadi(!tulos.kaantamatta.length, `koeajo ${tehdas}: kääntämättä ${tulos.kaantamatta[0]}`);
+  await tarkistaKieli(sivu, `koeajo ${tehdas}`, kieli);
   vaadi(tulos.jonoMax < 9, `koeajo ${tehdas}: nosturi jäi jumiin`);
   await sivu.close();
 }
@@ -152,8 +182,11 @@ async function aanet() {
   await sivu.close();
 }
 
-const alku = await avaa(844); await aja(alku, 6); await mittaa(alku); await kuva(alku, 'v2-alku.png'); await alku.close();
-const tulokset = await Promise.allSettled([pelaa('seina', 844), pelaa('laatta', 664), koeajo('seina'), koeajo('laatta'), aanet()]);
+const alku = await avaa(844); await aja(alku, 6); await mittaa(alku); await tarkistaKieli(alku, 'alku', 'fi'); await kuva(alku, 'v2-alku.png');
+await alku.click('[data-kieli="en"]'); await alku.click('#alku summary'); await aja(alku, 2); await tarkistaKieli(alku, 'alku', 'en'); await mittaa(alku); await kuva(alku, 'v2-alku-ohjeet-en.png');
+await alku.click('#alku summary'); await kuva(alku, 'v2-alku-en.png'); await alku.click('[data-kieli="fi"]'); await tarkistaKieli(alku, 'alku', 'fi');
+vaadi(await alku.evaluate(() => /Betoni/.test(document.querySelector('h1').textContent)), 'alku: kieli ei vaihtunut takaisin suomeksi'); await alku.close();
+const tulokset = await Promise.allSettled([pelaa('seina', 844, 'fi'), pelaa('laatta', 664, 'en'), pelaa('seina', 664, 'en'), koeajo('seina', 'en'), koeajo('laatta', 'fi'), aanet()]);
 for (const t of tulokset) if (t.status === 'rejected') virheet.push(String(t.reason));
 await selain.close(); palvelin.close();
 console.log(`konsolivirheitä ${virheet.length}`);

@@ -155,7 +155,7 @@
     }
     const ohje = kuormakirja.sijainnit?.[elementti.tunnus];
     if (ohje && ohje !== String(kohde)) {
-      return { ok: false, syy: `Lastausohjeen mukaan ${elementti.tunnus} kuuluu ${tila.tehdas === 'seina' ? `paikkaan ${ohje}` : `${ohje}aan pinoon`}.` };
+      return { ok: false, syy: `Lastausohjeen mukaan ${elementti.tunnus} kuuluu ${tila.tehdas === 'seina' ? `paikkaan ${ohje}` : `${ohje === 'vasen' ? 'vasempaan' : 'oikeaan'} pinoon`}.` };
     }
     if (kuormatilanElementit(tila).some((e) => e.tunnus === elementti.tunnus)) {
       return { ok: false, syy: `${elementti.tunnus} on jo kyydissä.` };
