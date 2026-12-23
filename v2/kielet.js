@@ -18,10 +18,10 @@
     [/^Lastiraja ylittyy\.$/, 'That exceeds the load limit.'],
     [/^Väärä järjestys: seuraavaksi lastataan paikka (\S+)\.$/, 'Wrong order: load slot $1 next.'],
     [/^Valitse vasen tai oikea pino\.$/, 'Choose the left or right stack.'],
-    [/^Pinossa on jo (\d+) laattaa\.$/, 'The stack already has $1 slabs.'],
+    [/^Pinossa on jo (\d+) laattaa\.$/, 'The stack already has $1 hollow core slabs.'],
     [/^Pino nousee yli 3 m\.$/, 'The stack would be over 3 m high.'],
-    [/^Kavennetun laatan päälle ei saa lastata\.$/, 'Nothing goes on top of a narrowed slab.'],
-    [/^Pidempi ja raskaampi laatta kuuluu alemmaksi\.$/, 'Longer and heavier slabs go lower.'],
+    [/^Kavennetun laatan päälle ei saa lastata\.$/, 'Nothing goes on top of a narrowed hollow core slab.'],
+    [/^Pidempi ja raskaampi laatta kuuluu alemmaksi\.$/, 'Longer and heavier hollow core slabs go lower.'],
     [/^Puolten painoero ylittää 2,0 t\.$/, 'The sides differ by more than 2.0 t.'],
     // Laiturit, rekat ja alusta
     [/^Laitureita voi olla 1 tai 2\.$/, 'You can use 1 or 2 docks.'],
@@ -57,7 +57,7 @@
     [/^Julkisivu$/, 'Façade'], [/^Väliseinä$/, 'Partition'],
     [/^Puoliperävaunu$/, 'Semi-trailer'], [/^Täysperävaunu$/, 'Full trailer'], [/^Raskas yhdistelmä$/, 'Heavy combination'],
     // Pistetaulun tehtaat; taulu on yhteinen version 1.0 kanssa, joten nimet tallennetaan aina suomeksi
-    [/^Seinätehdas$/, 'Wall plant'], [/^Ontelo(?:laatta)?tehdas$/, 'Slab plant'],
+    [/^Seinätehdas$/, 'Wall plant'], [/^Ontelo(?:laatta)?tehdas$/, 'Hollow core plant'],
   ];
 
   // Palauttaa käännöksen tai null, jos tekstille ei ole sitä.

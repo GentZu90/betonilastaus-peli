@@ -37,8 +37,8 @@
       <div class="kieli" role="group" aria-label="Kieli / Language">${K.KIELET.map((k) => `<button data-toiminto="kieli" data-kieli="${k}" lang="${k}" aria-label="${k === 'fi' ? 'Suomi' : 'English'}" aria-pressed="${K.nyt === k}">${k.toUpperCase()}</button>`).join('')}</div>
       <div class="otsikko"><p>Parma Consolis · ${T('versio', 'version')} 2.0</p><h1>${T('Betoni&shy;lastaus', 'Concrete Loader')}</h1></div>
       <div class="tehtaat">
-        ${nappi(T('Seinätehdas', 'Wall plant'), T('Väliseinät ja julkisivut', 'Partitions and façades'), 'seina', 0)}${nappi(T('Ontelotehdas', 'Slab plant'), T('Laatat kahteen pinoon', 'Slabs in two stacks'), 'laatta', 0)}
-        ${nappi('Nurmijärvi', T('Seinät, varasto tuplana', 'Walls, double the stock'), 'seina', 1)}${nappi('Hyrylä', T('Ontelot, varasto tuplana', 'Slabs, double the stock'), 'laatta', 1)}
+        ${nappi(T('Seinätehdas', 'Wall plant'), T('Väliseinät ja julkisivut', 'Partitions and façades'), 'seina', 0)}${nappi(T('Ontelotehdas', 'Hollow core plant'), T('Laatat kahteen pinoon', 'Slabs in two stacks'), 'laatta', 0)}
+        ${nappi('Nurmijärvi', T('Seinät, varasto tuplana', 'Walls, double stock'), 'seina', 1)}${nappi('Hyrylä', T('Ontelot, varasto tuplana', 'Hollow core, double stock'), 'laatta', 1)}
       </div>
       <details ${auki}><summary>${T('Näin pelaat', 'How to play')}</summary><ol>${ohjeet().map((o) => `<li>${o}</li>`).join('')}</ol></details>`;
   }
