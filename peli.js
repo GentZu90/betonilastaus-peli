@@ -17,7 +17,7 @@
       tyypit: {
         V: { nimi: 'Väliseinä', ovi: 0.5, ikkuna: 0 },
         SK: { nimi: 'Sisäkuori', ovi: 0.5, ikkuna: 0.7 },
-        SKE: { nimi: 'Eristetty sisäkuori', ovi: 0.5, ikkuna: 0.7 }, // ARVAUS: SKE = SK + eriste, ei ole lähteen luettelossa
+        SKE: { nimi: 'Eristetty sisäkuori', ovi: 0.5, ikkuna: 0.7 }, // SK + eriste; ei ole lähteen luettelossa, käyttäjän vahvistama
         AS: { nimi: 'Kantava sokkeli', ovi: 0, ikkuna: 0 },
         AN: { nimi: 'Sokkeli', ovi: 0, ikkuna: 0 },
       },

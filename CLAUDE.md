@@ -54,7 +54,7 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 ### Seinätehdas
 - Elementit ovat betonisia väliseiniä, sisäkuoria ja sokkeleita, paino 5–11 t.
 - Seinäelementin tunnus alkaa V-, SK-, SKE-, AS- tai AN- ja jatkuu nelinumeroisella numerolla (esim. SKE-1023).
-- Tunnuksen alku määrää tyypin ja ulkonäön: V = väliseinä, SK = sisäkuori, SKE = eristetty sisäkuori, AS = kantava sokkeli, AN = ei-kantava sokkeli (lähde elementtisuunnittelu.fi; SKE on arvaus [KYSYTTÄVÄ: onko SKE eristetty sisäkuori?]).
+- Tunnuksen alku määrää tyypin ja ulkonäön: V = väliseinä, SK = sisäkuori, SKE = eristetty sisäkuori, AS = kantava sokkeli, AN = ei-kantava sokkeli (lähde elementtisuunnittelu.fi; SKE:n merkitys on käyttäjän vahvistama).
 - Väliseinissä voi olla oviaukkoja, sisäkuorissa ovi- ja ikkuna-aukkoja, ja sokkeleissa ei ole aukkoja.
 - Elementit seisovat pystyssä alustalla, jossa on paikat 1–4, ja kuhunkin paikkaan mahtuu yksi elementti.
 - Paikat 1 ja 3 ovat vasemmalla ja paikat 2 ja 4 oikealla; 1 ja 2 ovat keskellä, 3 ja 4 laidoilla.
