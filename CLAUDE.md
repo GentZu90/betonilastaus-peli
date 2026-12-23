@@ -95,6 +95,7 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 - Rekan saapuessa ruudulle voi tulla ilmoitus "KIIRETOIMITUS" ja jonoon lisärekka todennäköisyydellä 15 %.
 - Saapuva rekka voi olla musta rekka todennäköisyydellä 15 %; se tulee hakemaan kuormaa ennakkoon, ja sen voi lastata tai poistaa.
 - Sininen nappi "Poista rekka varastoalueelta" näyttää rekkojen rekisterinumerot vaihtoehtoina.
+- Rekan poisto poistaa myös sen valmiin alustan ja koukussa olevan kuorman elementin.
 - Mustan rekan poisto on ilmainen eikä kuluta poistokertoja.
 - Oikealla lastausajallaan olevan rekan voi poistaa enintään 3 kertaa pelissä, ja jokainen poisto vähentää 200 pistettä.
 - Valmiista kiiretoimituksesta saa 300 pistettä 100 peruspisteen sijaan, ja odotusajan lisäpisteet lasketaan kuten muissakin kuormissa.

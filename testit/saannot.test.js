@@ -405,3 +405,43 @@ test('vetomestarin keskeneräinen alusta vapautuu, kun saman kuorman rekka läht
   P.paivita(peli, S.lahtoViiveS + 0.1);
   assert.equal(peli.alusta, null);
 });
+
+test('rikkoutuneen elementin saa tilata, vaikka mikään pihalla oleva rekka ei tarvitse sitä', () => {
+  for (const mika of ['täyte', 'tuleva rekka']) {
+    const peli = P.uusiPeli('seina', 5);
+    P.paivita(peli, 0);
+    const kuormissa = new Set([...peli.laiturit.map((l) => l.rekka).filter(Boolean), ...peli.jono, ...peli.tulevat].flatMap((r) => r.kuormakirja.elementit));
+    const tunnus = mika === 'täyte' ? peli.varasto.find((e) => !kuormissa.has(e.tunnus)).tunnus : peli.tulevat[0].kuormakirja.elementit[0];
+    S.realistinen.rikkoutumisTodennakoisyys = 1;
+    assert.equal(P.nosta(peli, tunnus), 'rikki', mika);
+    S.realistinen.rikkoutumisTodennakoisyys = 0;
+    assert.deepEqual(P.tilaaUusi(peli), { ok: true, tilatut: [tunnus] }, mika);
+    assert.equal(peli.pisteet, 0, mika);
+    // Sama elementti tilataan vain kerran: toinen painallus on turha tilaus.
+    assert.equal(P.tilaaUusi(peli).ok, false, mika);
+    P.paivita(peli, S.realistinen.korvaavaToimitusS);
+    assert.ok(peli.varasto.some((e) => e.tunnus === tunnus), mika);
+    assert.equal(P.tilaaUusi(peli).ok, false, mika);
+  }
+});
+
+test('rekan poisto poistaa myös sen valmiin alustan', () => {
+  const peli = P.uusiPeli('seina', 5);
+  P.paivita(peli, 0); P.paivita(peli, S.saapumisvaliAlkuS);
+  const rekka = peli.jono[0], { numero, elementit, sijainnit } = rekka.kuormakirja;
+  P.haeAlusta(peli, numero);
+  for (const t of elementit) { P.nosta(peli, t); assert.equal(P.laskeKoukusta(peli, 'alusta', sijainnit[t]).ok, true); }
+  assert.equal(P.vieAlustaValmiskuormiin(peli).ok, true);
+  assert.equal(P.poistaRekka(peli, rekka.rekkari).ok, true);
+  assert.deepEqual(peli.valmiskuormat, []);
+});
+
+test('rekan poisto tyhjentää koukun vain poistetun kuorman elementistä', () => {
+  const peli = P.uusiPeli('seina', 5);
+  P.paivita(peli, 0); P.paivita(peli, S.saapumisvaliAlkuS);
+  P.nosta(peli, peli.laituri.kuormakirja.elementit[0]);
+  assert.equal(P.poistaRekka(peli, peli.jono[0].rekkari).ok, true);
+  assert.ok(peli.koukku, 'toisen rekan elementti jää koukkuun');
+  assert.equal(P.poistaRekka(peli, peli.laituri.rekkari).ok, true);
+  assert.equal(peli.koukku, null);
+});

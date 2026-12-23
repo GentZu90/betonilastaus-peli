@@ -225,7 +225,10 @@
       for (const [tunnus, el] of elementit) {
         if (!varastossa.has(tunnus)) {
           if (el.haluttu.startsWith('lava')) continue; // lähtee rekan mukana
-          if (el.kuolee == null && el.tila === 'varasto') { el.kuolee = 0; }
+          // Rekan mukana poistettu elementti: nosturi unohtaa sen tehtävät, ja koukussa oleva häviää heti.
+          tehtavat = tehtavat.filter((x) => x.el !== el);
+          if (el.tila === 'koukku') { polypilvi(nosturi.x, nosturi.y - el.kork, nosturi.z, 9, V.lumi, 1.5); poistaElementti(el); }
+          else if (el.kuolee == null && el.tila === 'varasto') { el.kuolee = 0; }
           continue;
         }
         const p = paikat.get(tunnus);
@@ -267,7 +270,11 @@
         const v = rekat.get(a.numero);
         if (peli.alusta?.kuormaNumero === a.numero) { if (a.laituri !== laitureita) a.laituri = laitureita; }
         else if (valmiit.has(a.numero)) { if (a.vaihe === 'paikalla' || a.vaihe === 'sisaan') { a.vaihe = 'pois'; a.t = 0; kuuntelija('vetomestari', {}); } }
-        else if (v && v.laituri != null && peli.laiturit.some((l) => l.rekka === v.r && P.onValmis(l.tila, l.rekka.kuormakirja))) { if (a.vaihe !== 'kiinni') { a.vaihe = 'odottaa'; v.ilmanLavaa = true; } }
+        else if (v && v.laituri != null && peli.laiturit.some((l) => l.rekka === v.r && P.onValmis(l.tila, l.rekka.kuormakirja))) { // Rekka saa alustan vasta, kun nosturi on laskenut viimeisen elementin sille.
+          v.ilmanLavaa = true;
+          if (a.vaihe !== 'kiinni' && !tehtavat.some((x) => x.lava === 'a' + a.numero)) a.vaihe = 'odottaa';
+        }
+        else if (a.vaihe === 'parkissa' || a.vaihe === 'pois') a.vaihe = 'hukkaan'; // jo viety pois tai matkalla: ei palaa pihalle
         else if (a.vaihe !== 'hukkaan') { a.vaihe = 'hukkaan'; a.t = 0; }
       }
     }
@@ -283,13 +290,16 @@
       }
       return { x: varastoX(el), y: varastoY(el) + el.kork + 0.62, z: varastoZ(el), ky: 0, lava: false };
     }
-    function lavaValmis(avain) { const l = lavanKuva(avain); return !l || l.vaihe === 'laituri' || l.vaihe === 'paikalla'; }
+    // Pois vietävä alusta (t = 0) odottaa nosturia paikallaan, joten sille voi yhä laskea.
+    function lavaValmis(avain) { const l = lavanKuva(avain); return !l || l.vaihe === 'laituri' || l.vaihe === 'paikalla' || (['pois', 'hukkaan'].includes(l.vaihe) && l.t === 0); }
 
     function paivitaNosturi(dt) {
       const vanhaX = nosturi.x, vanhaZ = nosturi.z, vanhaY = nosturi.y;
       const teht = tehtavat[0];
       const kerroin = 1 + Math.max(0, tehtavat.length - 1) * 0.8;
       if (teht) {
+        // Jos elementti palautettiin jo ennen tartuntaa, sen vanha paikka on ehtinyt vapautua.
+        if (teht.laji === 'palautus' && teht.el.rivi == null && elementit.has(teht.el.e.tunnus)) [teht.el.rivi, teht.el.sarake] = vapaaPaikka();
         const el = teht.el, k = elementit.has(el.e.tunnus) ? tehtavanPaikka(teht) : null;
         if (!k) { tehtavat.shift(); if (el.tila === 'koukku' && nosturi.kuorma === el) nosturi.kuorma = null; return; }
         if (!teht.vaihe) {
@@ -750,6 +760,7 @@
       },
       get nosturi() { return { nopeus: nosturi.nopeus, pan: suunta(nosturi.x), kuormassa: !!nosturi.kuorma }; },
       get kiireinen() { return tehtavat.length > 0; },
+      get alustoja() { return alustat.size; },
       get tehtavia() { return tehtavat.length; },
     };
   }

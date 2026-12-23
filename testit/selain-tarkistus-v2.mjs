@@ -104,6 +104,9 @@ async function pelaa(tehdas, korkeus, kieli) {
   await sivu.click('[data-toiminto="vie-alusta"]'); await tarkista();
   await aja(sivu, 120);
   vaadi(await sivu.evaluate(() => window.Testi.peli.valmiitKuormia >= 2 && window.Testi.peli.valmiskuormat.length === 0), `${nimi}: alusta ei siirtynyt rekkaan`);
+  vaadi(await sivu.evaluate(() => window.Testi.nakyma.tehtavia === 0 && window.Testi.nakyma.alustoja === 0), `${nimi}: nosturi tai alusta jäi jumiin`);
+  // Nopea nosto ja palautus: elementin pitää jäädä napautettavaksi.
+  vaadi(await sivu.evaluate(() => { const T = window.Testi, P = window.Peli, t = T.peli.varasto.find((e) => T.nakyma.elementinRuutu(e.tunnus)).tunnus; T.nostaElementti(t); P.palautaKoukusta(T.peli); T.nakyma.sovita(); for (let i = 0; i < 60; i++) T.askel(0.05, false); return !!T.nakyma.elementinRuutu(t); }), `${nimi}: nopeasti palautettu elementti katosi pihalta`);
 
   // 3. Väärä paikka maksaa pisteitä ja elementti jää koukkuun.
   const r2 = await sivu.evaluate(() => { const p = window.Testi.peli, r = p.laituri; return r && { t: r.kuormakirja.elementit[0], k: r.kuormakirja.sijainnit[r.kuormakirja.elementit[0]], p: p.pisteet }; });
@@ -125,6 +128,24 @@ async function pelaa(tehdas, korkeus, kieli) {
   await sivu.click('#aani'); await sivu.click('#aani');
   vaadi(!(await sivu.evaluate(() => window.Aani.soiko())), `${nimi}: äänet eivät sammuneet`);
   await sivu.click('#aani');
+
+  // Koukussa olevan elementin rekka poistetaan: koukun ja kuvan pitää tyhjentyä. Sama valmiille alustalle.
+  await sivu.click('[data-toiminto="laiturit"][data-lkm="1"]').catch(() => {});
+  const haamu = await sivu.evaluate(() => {
+    const T = window.Testi, P = window.Peli, p = T.peli, aja = (s) => { for (let i = 0; i < s * 20; i++) T.askel(0.05, false); };
+    for (let i = 0; i < 70 && !p.laituri; i++) aja(1); aja(4);
+    const r = p.laituri; if (!r) return 'ei rekkaa';
+    const t = r.kuormakirja.elementit.find((x) => p.varasto.some((e) => e.tunnus === x) && !P.kuormatilanElementit(p.kuormatila).some((e) => e.tunnus === x));
+    T.nostaElementti(t); aja(2); P.poistaRekka(p, r.rekkari); aja(2);
+    if (p.koukku || T.nakyma.nosturi.kuormassa || T.nakyma.elementinRuutu(t)) return `elementti jäi koukkuun (peli ${p.koukku?.tunnus}, kuva ${T.nakyma.nosturi.kuormassa}, piha ${!!T.nakyma.elementinRuutu(t)}, tilaus ${t})`;
+    const u = p.tulevat[0], k = u.kuormakirja; P.haeAlusta(p, k.numero); aja(2);
+    for (const x of k.elementit) { T.nostaElementti(x); P.laskeKoukusta(p, 'alusta', k.sijainnit[x]); aja(1); }
+    if (!P.vieAlustaValmiskuormiin(p).ok) return 'alusta ei valmistunut';
+    aja(3); p.jono.push(p.tulevat.shift()); u.saapuiS = p.aikaS;
+    P.poistaRekka(p, u.rekkari); T.nakyma.sovita(); aja(3);
+    return p.valmiskuormat.length || T.nakyma.alustoja ? 'valmis alusta jäi pihalle' : '';
+  });
+  vaadi(!haamu, `${nimi}: rekan poisto: ${haamu}`);
 
   // 5. Peli loppuun ja pisteiden tallennus.
   await aja(sivu, 330); await sivu.waitForSelector('#nimimerkki', { timeout: 15000 }); await tarkista();

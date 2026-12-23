@@ -487,12 +487,10 @@
   // Punainen nappi: elementti puuttuu tai rikkoutui, tilaa uusi.
   function tilaaUusi(peli) {
     const R = SAANNOT.realistinen;
-    const tilattavat = new Set();
-    for (const kirja of aktiivisetKuormakirjat(peli)) {
-      for (const tunnus of kirja.elementit) {
-        if (peli.puuttuvat.includes(tunnus) && !peli.tilatut.some((t) => t.elementti.tunnus === tunnus)) tilattavat.add(tunnus);
-      }
-    }
+    // Rikkoutuneen elementin saa tilata aina, koska peli pyytää sitä; puuttuvan vasta, kun sen kuorma on pihalla.
+    const ehdokkaat = [...aktiivisetKuormakirjat(peli).flatMap((kirja) => kirja.elementit), ...(peli.rikkoutuneet || []).map((e) => e.tunnus)];
+    const tilattavat = new Set(ehdokkaat.filter((tunnus) => peli.puuttuvat.includes(tunnus)
+      && !peli.tilatut.some((t) => t.elementti.tunnus === tunnus)));
     if (tilattavat.size === 0) {
       peli.pisteet += R.turhaTilausPisteet;
       peli.viesti = { teksti: `Kaikki elementit ovat varastossa – turha tilaus ${R.turhaTilausPisteet} p`, laji: 'virhe', aikaS: peli.aikaS };
@@ -529,6 +527,8 @@
     peli.puuttuvat = peli.puuttuvat.filter((t) => !pois.has(t));
     peli.tilatut = peli.tilatut.filter((t) => !pois.has(t.elementti.tunnus));
     if (peli.alusta?.kuormaNumero === rekka.kuormakirja.numero) peli.alusta = null;
+    peli.valmiskuormat = peli.valmiskuormat.filter((a) => a.kuormaNumero !== rekka.kuormakirja.numero);
+    if (peli.koukku && pois.has(peli.koukku.tunnus)) peli.koukku = null;
     const teksti = rekka.musta ? `Musta rekka ${rekkari} poistettiin varastoalueelta.` : `Rekka ${rekkari} poistettiin varastoalueelta ${R.poistoPisteet} p.`;
     peli.viesti = { teksti, laji: rekka.musta ? 'ok' : 'virhe', aikaS: peli.aikaS };
     kirjaa(peli, teksti, 'poisto');
