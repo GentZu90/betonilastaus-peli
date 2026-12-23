@@ -1,7 +1,7 @@
 // Betonilastaus 2.0: käyttöliittymä ja kosketusohjaus. Säännöt: ../peli.js, kuva: nakyma.js, äänet: aani.js.
 (function () {
   'use strict';
-  const P = window.Peli, S = P.SAANNOT, A = window.Aani;
+  const P = window.Peli, S = P.SAANNOT, A = window.Aani, K = window.Kieli, { T, peliTeksti } = K;
   const $ = (id) => document.getElementById(id);
   const nayttamo = $('nayttamo'), kangas = $('piha');
   const MUTINA_VALI_S = 20; // sama väli kuin 1.0:ssa (CLAUDE.md, Jono, pisteet ja häviö)
@@ -12,7 +12,7 @@
   const saadut = new Map(), ankkurit = new Map();
   const mitat = { yla: 150, ala: 112, leveys: 390, korkeus: 844 };
 
-  const t = (kg) => (kg / 1000).toFixed(1).replace('.', ',');
+  const t = (kg) => K.desimaali(kg / 1000);
   const kello = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // Päivittää sisällön vain muuttuessa, jotta napit eivät vaihdu kesken kosketuksen.
@@ -24,27 +24,50 @@
     tehosteet: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
     pois: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>',
   };
-  const AANITILAT = { paalla: ['tehosteet', 'Musiikki ja tehosteet päällä'], tehosteet: ['pois', 'Vain tehosteet päällä'], pois: ['paalla', 'Äänet pois'] };
+  const AANITILAT = { paalla: 'tehosteet', tehosteet: 'pois', pois: 'paalla' };
+  const aanenSelite = () => ({ paalla: T('Musiikki ja tehosteet päällä', 'Music and effects on'), tehosteet: T('Vain tehosteet päällä', 'Effects only'), pois: T('Äänet pois', 'Sound off') }[A.tila]);
 
   function tehtaanNimi(p) { return p.hyryla ? (p.tehdas === 'seina' ? 'Nurmijärvi' : 'Hyrylä') : p.tehdas === 'seina' ? 'Seinätehdas' : 'Ontelotehdas'; }
 
   // --- Aloitusruutu ---
   function alkuruutu() {
     const nappi = (nimi, selite, tehdas, hyryla) => `<button data-toiminto="aloita" data-tehdas="${tehdas}" data-hyryla="${hyryla}"><b>${nimi}</b><span>${selite}</span></button>`;
+    const auki = $('alku').querySelector('details')?.open ? 'open' : '';
     $('alku').innerHTML = `
-      <div class="otsikko"><p>Parma Consolis · versio 2.0</p><h1>Betoni&shy;lastaus</h1></div>
+      <div class="kieli" role="group" aria-label="Kieli / Language">${K.KIELET.map((k) => `<button data-toiminto="kieli" data-kieli="${k}" lang="${k}" aria-label="${k === 'fi' ? 'Suomi' : 'English'}" aria-pressed="${K.nyt === k}">${k.toUpperCase()}</button>`).join('')}</div>
+      <div class="otsikko"><p>Parma Consolis · ${T('versio', 'version')} 2.0</p><h1>${T('Betoni&shy;lastaus', 'Concrete Loader')}</h1></div>
       <div class="tehtaat">
-        ${nappi('Seinätehdas', 'Väliseinät ja julkisivut', 'seina', 0)}${nappi('Ontelotehdas', 'Laatat kahteen pinoon', 'laatta', 0)}
-        ${nappi('Nurmijärvi', 'Seinät, varasto tuplana', 'seina', 1)}${nappi('Hyrylä', 'Ontelot, varasto tuplana', 'laatta', 1)}
+        ${nappi(T('Seinätehdas', 'Wall plant'), T('Väliseinät ja julkisivut', 'Partitions and façades'), 'seina', 0)}${nappi(T('Ontelotehdas', 'Slab plant'), T('Laatat kahteen pinoon', 'Slabs in two stacks'), 'laatta', 0)}
+        ${nappi('Nurmijärvi', T('Seinät, varasto tuplana', 'Walls, double the stock'), 'seina', 1)}${nappi('Hyrylä', T('Ontelot, varasto tuplana', 'Slabs, double the stock'), 'laatta', 1)}
       </div>
-      <details><summary>Näin pelaat</summary><ol>
-        <li>Napauta varastosta elementti, joka lukee kuormakirjassa. Nosturi hakee sen.</li>
-        <li>Napauta rekan paikkaa, jonka kuormakirja kertoo. Lastaa listan järjestyksessä.</li>
-        <li>Pyyhkäise varastoa sivulle, jos elementtiä ei näy. Jos sitä ei löydy, paina punaista nappia.</li>
-        <li>Lastattu elementti nousee takaisin koukkuun, kun napautat sitä tyhjällä koukulla.</li>
-        <li>Vetomestarilla lastaat alustan valmiiksi tulevalle rekalle.</li>
-        <li>Mustan rekan saat pois sinisellä napilla ilmaiseksi. Muista rekoista menee ${-S.realistinen.poistoPisteet} pistettä.</li>
-        <li>Peli loppuu, kun jonossa on ${S.jonoMaksimi} rekkaa.</li></ol></details>`;
+      <details ${auki}><summary>${T('Näin pelaat', 'How to play')}</summary><ol>${ohjeet().map((o) => `<li>${o}</li>`).join('')}</ol></details>`;
+  }
+  function ohjeet() {
+    const poisto = -S.realistinen.poistoPisteet;
+    return K.nyt === 'en' ? [
+      'Tap an element in the yard that is on the load sheet. The crane picks it up.',
+      'Tap the spot on the truck shown on the load sheet. Load in the order of the list.',
+      'Swipe the yard sideways if you can’t see an element. If it isn’t there, press the red button.',
+      'To lift a loaded element back up, tap it while the hook is empty.',
+      'Use the yard tractor to load a trailer in advance for a coming truck.',
+      `You can send a black truck away for free with the blue button. Other trucks cost ${poisto} points.`,
+      `The game ends when there are ${S.jonoMaksimi} trucks in the queue.`,
+    ] : [
+      'Napauta varastosta elementti, joka lukee kuormakirjassa. Nosturi hakee sen.',
+      'Napauta rekan paikkaa, jonka kuormakirja kertoo. Lastaa listan järjestyksessä.',
+      'Pyyhkäise varastoa sivulle, jos elementtiä ei näy. Jos sitä ei löydy, paina punaista nappia.',
+      'Lastattu elementti nousee takaisin koukkuun, kun napautat sitä tyhjällä koukulla.',
+      'Vetomestarilla lastaat alustan valmiiksi tulevalle rekalle.',
+      `Mustan rekan saat pois sinisellä napilla ilmaiseksi. Muista rekoista menee ${poisto} pistettä.`,
+      `Peli loppuu, kun jonossa on ${S.jonoMaksimi} rekkaa.`,
+    ];
+  }
+  // Kieli vaihtuu heti koko aloitusruutuun, taustan 3D-pihaan ja sivun tietoihin.
+  function paivitaKieli() {
+    document.documentElement.lang = K.nyt; document.title = T('Betonilastaus 2.0 – Parma Consolis', 'Concrete Loader 2.0 – Parma Consolis');
+    kangas.setAttribute('aria-label', T('Lastauspiha: varasto edessä, rekat takana', 'Loading yard: elements in front, trucks behind'));
+    $('paikat').setAttribute('aria-label', T('Lastauspaikat', 'Loading docks')); $('aani').setAttribute('aria-label', T('Äänet', 'Sound'));
+    alkuruutu(); nakyma?.paivitaKyltit();
   }
 
   function aloita(tehdas, hyryla) {
@@ -81,40 +104,40 @@
   // --- Kuormakirjat: painettu lähete, johon tulee leima valmiista kuormasta ---
   function kirjaHtml(kirja, tila, otsikko, rekka, leima) {
     const kyydissa = new Set(P.kuormatilanElementit(tila).map((e) => e.tunnus)), seuraava = kirja.elementit.find((x) => !kyydissa.has(x));
-    const kohta = (tun) => { const s = kirja.sijainnit[tun], k = s === 'vasen' ? 'V' : s === 'oikea' ? 'O' : s; return `<li data-kk="${esc(tun)}" class="${kyydissa.has(tun) ? 'kyydissa' : tun === seuraava ? 'seuraava' : ''}"><i>${k}</i>${esc(tun)}</li>`; };
+    const kohta = (tun) => { const s = kirja.sijainnit[tun], k = s === 'vasen' ? T('V', 'L') : s === 'oikea' ? T('O', 'R') : s; return `<li data-kk="${esc(tun)}" class="${kyydissa.has(tun) ? 'kyydissa' : tun === seuraava ? 'seuraava' : ''}"><i>${k}</i>${esc(tun)}</li>`; };
     const lista = peli.tehdas === 'seina' ? `<ol class="seinat">${kirja.elementit.map(kohta).join('')}</ol>`
       : `<div class="pinot">${['vasen', 'oikea'].map((p) => `<ol>${kirja.elementit.filter((x) => kirja.sijainnit[x] === p).map(kohta).join('')}</ol>`).join('')}</div>`;
     const pp = P.puoltenPainot(tila);
     return `<article class="kirja ${rekka?.musta ? 'musta' : ''} ${rekka?.kiire ? 'kiire' : ''}">
       <h2><span>${otsikko}</span><b>${kirja.numero}</b>${rekka ? `<em>${esc(rekka.rekkari)}</em>` : ''}</h2>${lista}
-      <p>V ${t(pp.vasen)} · O ${t(pp.oikea)} · yht. ${t(pp.yhteensa)} / ${t(kirja.lastirajaKg)} t</p>${leima ? '<strong class="leima">Valmis</strong>' : ''}</article>`;
+      <p>${T('V', 'L')} ${t(pp.vasen)} · ${T('O', 'R')} ${t(pp.oikea)} · ${T('yht.', 'total')} ${t(pp.yhteensa)} / ${t(kirja.lastirajaKg)} t</p>${leima ? `<strong class="leima">${T('Valmis', 'Done')}</strong>` : ''}</article>`;
   }
 
   function paivitaTekstit() {
     const p = peli; if (!p) return;
-    aseta($('tehdas'), `<b>${esc(S.yritys)}</b><span>${tehtaanNimi(p)} · ${kello(p.aikaS)}</span>`);
-    aseta($('paikat'), S.laituriVaihtoehdot.map((n) => `<button data-toiminto="laiturit" data-lkm="${n}" aria-pressed="${p.laiturit.length === n}"><b>${n}</b><span>${n > 1 ? 'rekkaa' : 'rekka'}</span></button>`).join(''));
-    aseta($('aani'), KUVAKE[A.tila]); $('aani').title = AANITILAT[A.tila][1];
+    aseta($('tehdas'), `<b>${esc(S.yritys)}</b><span>${peliTeksti(tehtaanNimi(p))} · ${kello(p.aikaS)}</span>`);
+    aseta($('paikat'), S.laituriVaihtoehdot.map((n) => `<button data-toiminto="laiturit" data-lkm="${n}" aria-pressed="${p.laiturit.length === n}"><b>${n}</b><span>${n > 1 ? T('rekkaa', 'trucks') : T('rekka', 'truck')}</span></button>`).join(''));
+    aseta($('aani'), KUVAKE[A.tila]); $('aani').title = aanenSelite();
 
     const seuraavaS = Math.max(0, Math.ceil(p.seuraavaSaapuminenS - p.aikaS));
     const kortit = p.laiturit.map((l, i) => l.rekka
-      ? kirjaHtml(l.rekka.kuormakirja, l.tila, p.laiturit.length > 1 ? `Laituri ${i + 1}` : p.alusta ? 'Kuorma' : `${l.rekka.kalusto.lyhyt}, kuorma`, l.rekka, l.rekka.lahteeS != null)
-      : `<article class="kirja tyhja"><h2><span>Laituri ${i + 1}</span></h2><p>Vapaana. Seuraava rekka ${seuraavaS} s</p></article>`);
-    if (p.alusta) kortit.push(kirjaHtml(p.alusta.kuormakirja, p.alusta.tila, 'Alusta', null, P.onValmis(p.alusta.tila, p.alusta.kuormakirja)));
+      ? kirjaHtml(l.rekka.kuormakirja, l.tila, p.laiturit.length > 1 ? `${T('Laituri', 'Dock')} ${i + 1}` : p.alusta ? T('Kuorma', 'Load') : `${peliTeksti(l.rekka.kalusto.lyhyt)}, ${T('kuorma', 'load')}`, l.rekka, l.rekka.lahteeS != null)
+      : `<article class="kirja tyhja"><h2><span>${T('Laituri', 'Dock')} ${i + 1}</span></h2><p>${T('Vapaana. Seuraava rekka', 'Free. Next truck in')} ${seuraavaS} s</p></article>`);
+    if (p.alusta) kortit.push(kirjaHtml(p.alusta.kuormakirja, p.alusta.tila, T('Alusta', 'Trailer'), null, P.onValmis(p.alusta.tila, p.alusta.kuormakirja)));
     const ik = nakyma ? nakyma.ikkunat : { nyt: 0, max: 0 };
     aseta($('kirjat'), kortit.slice(ik.nyt, ik.nyt + 2).join(''));
     const pallot = Array.from({ length: S.jonoMaksimi }, (_, i) => `<i class="${i < p.jono.length ? 'on' : ''}"></i>`).join('');
     const valmiit = p.valmiskuormat.map((a) => a.kuormaNumero).join(', ');
-    aseta($('jono'), `<span class="${p.jono.length >= S.jonoMaksimi - 1 ? 'vaara' : ''}">Jono ${pallot}</span><span>Seuraava ${seuraavaS} s</span>${valmiit ? `<span class="valmiina">Valmiina ${valmiit}</span>` : ''}`);
+    aseta($('jono'), `<span class="${p.jono.length >= S.jonoMaksimi - 1 ? 'vaara' : ''}">${T('Jono', 'Queue')} ${pallot}</span><span>${T('Seuraava', 'Next')} ${seuraavaS} s</span>${valmiit ? `<span class="valmiina">${T('Valmiina', 'Ready')} ${valmiit}</span>` : ''}`);
 
     const e = p.koukku;
-    aseta($('koukku'), e ? `<span>Koukussa</span><b>${esc(e.tunnus)}</b><span>${t(e.painoKg)} t</span><button data-toiminto="palauta">Palauta</button>`
-      : `<span>Koukku tyhjä</span><em>${p.tilatut.length ? p.tilatut.map((x) => `${esc(x.elementti.tunnus)} saapuu ${Math.max(0, Math.ceil(x.saapuuS - p.aikaS))} s`).join(' · ') : 'Napauta elementtiä varastosta'}</em>`);
+    aseta($('koukku'), e ? `<span>${T('Koukussa', 'On hook')}</span><b>${esc(e.tunnus)}</b><span>${t(e.painoKg)} t</span><button data-toiminto="palauta">${T('Palauta', 'Put back')}</button>`
+      : `<span>${T('Koukku tyhjä', 'Hook empty')}</span><em>${p.tilatut.length ? p.tilatut.map((x) => `${esc(x.elementti.tunnus)} ${T('saapuu', 'in')} ${Math.max(0, Math.ceil(x.saapuuS - p.aikaS))} s`).join(' · ') : T('Napauta elementtiä varastosta', 'Tap an element in the yard')}</em>`);
     const alustaValmis = p.alusta && P.onValmis(p.alusta.tila, p.alusta.kuormakirja), R = S.realistinen;
     aseta($('napit'), `
-      <button class="punainen" data-toiminto="tilaa-uusi"><b>Elementti puuttuu</b><span>Tilaa uusi</span></button>
-      <button class="keltainen ${alustaValmis ? 'hehkuu' : ''}" data-toiminto="${p.alusta ? 'vie-alusta' : 'hae-alusta'}"><b>Vetomestari</b><span>${alustaValmis ? 'Vie valmiskuormiin' : p.alusta ? 'Alusta kesken' : 'Hae tyhjä alusta'}</span></button>
-      <button class="sininen" data-toiminto="poisto-valinta"><b>Poista rekka</b><span>${R.poistoMaksimi - p.poistoja}/${R.poistoMaksimi} jäljellä</span></button>`);
+      <button class="punainen" data-toiminto="tilaa-uusi"><b>${T('Elementti puuttuu', 'Missing element')}</b><span>${T('Tilaa uusi', 'Order a new one')}</span></button>
+      <button class="keltainen ${alustaValmis ? 'hehkuu' : ''}" data-toiminto="${p.alusta ? 'vie-alusta' : 'hae-alusta'}"><b>${T('Vetomestari', 'Yard tractor')}</b><span>${alustaValmis ? T('Vie valmiskuormiin', 'Park ready trailer') : p.alusta ? T('Alusta kesken', 'Trailer in progress') : T('Hae tyhjä alusta', 'Get empty trailer')}</span></button>
+      <button class="sininen" data-toiminto="poisto-valinta"><b>${T('Poista rekka', 'Remove truck')}</b><span>${R.poistoMaksimi - p.poistoja}/${R.poistoMaksimi} ${T('jäljellä', 'left')}</span></button>`);
   }
 
   // --- Rekkojen kyltit, kiroilukuplat ja lastauspaikkojen kosketusalueet pysyvät 3D-kuvan päällä ---
@@ -142,11 +165,11 @@
     for (const [n, a] of ankkurit) if (!nahty.has(n)) { a.kyltti.remove(); a.kupla.remove(); ankkurit.delete(n); }
 
     const alueet = nakyma.lavaAlueet().filter((a) => a.x + a.w > 0 && a.x < 1);
-    aseta($('lavat'), alueet.map((a) => `<button data-toiminto="laske" data-alue="${a.alue}" data-laituri="${a.laituri}" data-kohde="${a.kohde}" aria-label="${a.alue === 'alusta' ? 'Alusta' : `Laituri ${a.laituri + 1}`}, ${peli.tehdas === 'seina' ? `paikka ${a.kohde}` : `${a.kohde} pino`}"></button>`).join(''));
+    aseta($('lavat'), alueet.map((a) => `<button data-toiminto="laske" data-alue="${a.alue}" data-laituri="${a.laituri}" data-kohde="${a.kohde}" aria-label="${a.alue === 'alusta' ? T('Alusta', 'Trailer') : `${T('Laituri', 'Dock')} ${a.laituri + 1}`}, ${peli.tehdas === 'seina' ? `${T('paikka', 'slot')} ${a.kohde}` : T(`${a.kohde} pino`, a.kohde === 'vasen' ? 'left stack' : 'right stack')}"></button>`).join(''));
     alueet.forEach((a, i) => { const s = $('lavat').children[i].style; const uusi = `left:${(a.x * W).toFixed(1)}px;top:${(a.y * H).toFixed(1)}px;width:${(a.w * W).toFixed(1)}px;height:${(a.h * H).toFixed(1)}px`; if (s.cssText.replace(/[\s;]/g, '') !== uusi.replace(/[\s;]/g, '')) s.cssText = uusi; });
     const ik = nakyma.ikkunat;
     let vaihto = $('vaihto'); if (!vaihto) { vaihto = document.createElement('div'); vaihto.id = 'vaihto'; $('hud').append(vaihto); }
-    aseta(vaihto, ik.max ? (ik.nyt < ik.max ? '<button class="oikealle" data-toiminto="ikkuna" data-i="1">Alusta</button>' : '<button class="vasemmalle" data-toiminto="ikkuna" data-i="0">Laituri 1</button>') : '');
+    aseta(vaihto, ik.max ? (ik.nyt < ik.max ? `<button class="oikealle" data-toiminto="ikkuna" data-i="1">${T('Alusta', 'Trailer')}</button>` : `<button class="vasemmalle" data-toiminto="ikkuna" data-i="0">${T('Laituri', 'Dock')} 1</button>`) : '');
     const v = nakyma.vieritys, pituus = 4 / (4 + v.max / 2.72);
     $('vieritin').classList.toggle('on', v.max > 0.1);
     $('vieritin').firstElementChild.style.cssText = `width:${pituus * 100}%;left:${v.max ? Math.max(0, Math.min(1, v.nyt / v.max)) * (1 - pituus) * 100 : 0}%`;
@@ -167,10 +190,10 @@
   // Pelin loki toimii tapahtumajonona: jokainen uusi rivi näytetään ja kuullaan kerran.
   function kasitteleLoki() {
     for (; lokiI < peli.loki.length; lokiI++) {
-      const r = peli.loki[lokiI];
-      if (r.laji === 'kiire') { A.tehoste('kiire'); nakyma.valahda([1, 0.4, 0]); ilmoita(`<b>Kiire toimitus!</b><span>${esc(r.teksti.replace(/^KIIRE TOIMITUS: l/, 'L'))}</span>`, 'suuri kiire', 3400); }
-      else if (r.laji === 'musta') { A.tehoste('musta'); ilmoita(`<b>Musta rekka</b><span>${esc(r.teksti.replace('Musta rekka ', ''))} Lastaa tai poista sinisellä napilla.</span>`, 'suuri musta', 4200); }
-      else if (r.laji === 'toimitus') { A.tehoste('toimitus'); ilmoita(esc(r.teksti), 'ok'); }
+      const r = peli.loki[lokiI], teksti = peliTeksti(r.teksti);
+      if (r.laji === 'kiire') { A.tehoste('kiire'); nakyma.valahda([1, 0.4, 0]); ilmoita(`<b>${T('Kiire toimitus!', 'Rush delivery!')}</b><span>${esc(teksti.replace(/^[A-Z ]+: (.)/, (_, k) => k.toUpperCase()))}</span>`, 'suuri kiire', 3400); }
+      else if (r.laji === 'musta') { A.tehoste('musta'); ilmoita(`<b>${T('Musta rekka', 'Black truck')}</b><span>${esc(teksti.replace(/^(Musta rekka|Black truck) /, ''))} ${T('Lastaa tai poista sinisellä napilla.', 'Load it or send it away with the blue button.')}</span>`, 'suuri musta', 4200); }
+      else if (r.laji === 'toimitus') { A.tehoste('toimitus'); ilmoita(esc(teksti), 'ok'); }
       else if (r.laji === 'valmis') { const m = r.teksti.match(/Kuorma (\d+).*\+(-?\d+) p/); if (m) saadut.set(Number(m[1]), Number(m[2])); }
       else if (r.laji === 'loppu') { A.tehoste('loppu'); nakyma.valahda([0.6, 0, 0]); setTimeout(() => peli?.ohi && avaaLoppu(), 1500); }
     }
@@ -188,20 +211,20 @@
   function suljeArkki() { arkkiAuki = null; $('arkki').hidden = true; $('arkki').innerHTML = ''; }
   function avaaPoisto() {
     const rekat = [...peli.laiturit.map((l) => l.rekka).filter((r) => r && r.lahteeS == null), ...peli.jono];
-    avaaArkki('poisto', `<h2>Mikä rekka poistetaan?</h2><p>Musta rekka lähtee ilmaiseksi. Muista menee ${-S.realistinen.poistoPisteet} pistettä.</p>
-      <div class="kilvet">${rekat.map((r) => `<button data-toiminto="poista-rekka" data-rekkari="${esc(r.rekkari)}" class="${r.musta ? 'musta' : ''}"><b>${esc(r.rekkari)}</b><span>${r.musta ? 'Musta rekka, 0 p' : `Kuorma ${r.kuormakirja.numero}, ${S.realistinen.poistoPisteet} p`}</span></button>`).join('') || '<p>Pihalla ei ole rekkoja.</p>'}</div>
-      <button class="sulje" data-toiminto="sulje">Peru</button>`);
+    avaaArkki('poisto', `<h2>${T('Mikä rekka poistetaan?', 'Which truck goes?')}</h2><p>${T(`Musta rekka lähtee ilmaiseksi. Muista menee ${-S.realistinen.poistoPisteet} pistettä.`, `A black truck leaves for free. Others cost ${-S.realistinen.poistoPisteet} points.`)}</p>
+      <div class="kilvet">${rekat.map((r) => `<button data-toiminto="poista-rekka" data-rekkari="${esc(r.rekkari)}" class="${r.musta ? 'musta' : ''}"><b>${esc(r.rekkari)}</b><span>${r.musta ? T('Musta rekka, 0 p', 'Black truck, 0 pts') : `${T('Kuorma', 'Load')} ${r.kuormakirja.numero}, ${S.realistinen.poistoPisteet} ${T('p', 'pts')}`}</span></button>`).join('') || `<p>${T('Pihalla ei ole rekkoja.', 'There are no trucks in the yard.')}</p>`}</div>
+      <button class="sulje" data-toiminto="sulje">${T('Peru', 'Cancel')}</button>`);
   }
   function avaaAlusta() {
     const rekat = [...peli.jono, ...peli.tulevat].filter((r) => !peli.valmiskuormat.some((a) => a.kuormaNumero === r.kuormakirja.numero));
-    avaaArkki('alustat', `<h2>Mille kuormalle alusta lastataan?</h2><p>Kun rekka ajaa laiturille, valmis alusta siirtyy siihen suoraan.</p>
-      <div class="kuormat">${rekat.map((r) => `<button data-toiminto="valitse-alusta" data-kuorma="${r.kuormakirja.numero}"><b>Kuorma ${r.kuormakirja.numero}</b><span>${esc(r.rekkari)} · ${peli.jono.includes(r) ? 'odottaa jonossa' : 'tulossa'} · ${r.kuormakirja.elementit.length} kpl</span></button>`).join('')}</div>
-      <button class="sulje" data-toiminto="sulje">Peru</button>`);
+    avaaArkki('alustat', `<h2>${T('Mille kuormalle alusta lastataan?', 'Which load is the trailer for?')}</h2><p>${T('Kun rekka ajaa laiturille, valmis alusta siirtyy siihen suoraan.', 'When the truck reaches the dock, it takes the finished trailer straight away.')}</p>
+      <div class="kuormat">${rekat.map((r) => `<button data-toiminto="valitse-alusta" data-kuorma="${r.kuormakirja.numero}"><b>${T('Kuorma', 'Load')} ${r.kuormakirja.numero}</b><span>${esc(r.rekkari)} · ${peli.jono.includes(r) ? T('odottaa jonossa', 'in the queue') : T('tulossa', 'on its way')} · ${r.kuormakirja.elementit.length} ${T('kpl', 'pcs')}</span></button>`).join('')}</div>
+      <button class="sulje" data-toiminto="sulje">${T('Peru', 'Cancel')}</button>`);
   }
 
   const REPO = 'GentZu90/betonilastaus-peli', AVAIN = 'betonilastaus-pisteet';
   const paikalliset = () => { try { return JSON.parse(muisti.lue(AVAIN) || '[]'); } catch (e) { return []; } };
-  const taulu = (lista) => (Array.isArray(lista) && lista.length ? `<ol class="taulu">${lista.slice(0, 10).map((x) => `<li><b>${esc(x.nimi)}</b><span>${esc(x.tehdas)}</span><em>${Number(x.pisteet) || 0}</em></li>`).join('')}</ol>` : '<p>Ei vielä tuloksia.</p>');
+  const taulu = (lista) => (Array.isArray(lista) && lista.length ? `<ol class="taulu">${lista.slice(0, 10).map((x) => `<li><b>${esc(x.nimi)}</b><span>${esc(peliTeksti(String(x.tehdas)))}</span><em>${Number(x.pisteet) || 0}</em></li>`).join('')}</ol>` : `<p>${T('Ei vielä tuloksia.', 'No scores yet.')}</p>`);
   function githubLinkki() {
     const x = peli.tulos;
     return `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(`Pisteet: ${x.nimi} – ${x.pisteet} p`)}&body=${encodeURIComponent(`nimimerkki: ${x.nimi}\npisteet: ${x.pisteet}\ntehdas: ${x.tehdas}\ntaso: ${x.taso}\nkuormia: ${x.kuormia}\npvm: ${x.pvm}`)}`;
@@ -214,16 +237,16 @@
   }
   function avaaLoppu() {
     const n = (laji) => peli.loki.filter((l) => l.laji === laji).length;
-    const rivit = [['Valmiit kuormat', peli.valmiitKuormia], ['Virheet', peli.virheita], ['Rikkoutuneet elementit', n('rikki')], ['Tilatut elementit', n('tilaus')], ['Kiiretoimitukset', n('kiire')], ['Mustat rekat', n('musta')], ['Poistetut rekat', n('poisto')]];
-    avaaArkki('loppu', `<h2>Vuororaportti</h2><p>${tehtaanNimi(peli)}, ${kello(peli.aikaS)}. Jonossa odotti ${S.jonoMaksimi} rekkaa, joten portti meni kiinni.</p>
-      <div class="tulos">${peli.pisteet}<span>pistettä</span></div>
+    const rivit = [[T('Valmiit kuormat', 'Loads completed'), peli.valmiitKuormia], [T('Virheet', 'Mistakes'), peli.virheita], [T('Rikkoutuneet elementit', 'Broken elements'), n('rikki')], [T('Tilatut elementit', 'Ordered elements'), n('tilaus')], [T('Kiiretoimitukset', 'Rush deliveries'), n('kiire')], [T('Mustat rekat', 'Black trucks'), n('musta')], [T('Poistetut rekat', 'Removed trucks'), n('poisto')]];
+    avaaArkki('loppu', `<h2>${T('Vuororaportti', 'Shift report')}</h2><p>${peliTeksti(tehtaanNimi(peli))}, ${kello(peli.aikaS)}. ${T(`Jonossa odotti ${S.jonoMaksimi} rekkaa, joten portti meni kiinni.`, `There were ${S.jonoMaksimi} trucks in the queue, so the gate closed.`)}</p>
+      <div class="tulos">${peli.pisteet}<span>${T('pistettä', 'points')}</span></div>
       <dl>${rivit.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
-      <details><summary>Varaston tapahtumat (${peli.loki.length})</summary><ol class="loki">${peli.loki.map((l) => `<li><time>${kello(l.aikaS)}</time>${esc(l.teksti)}</li>`).join('')}</ol></details>
-      ${tallennettu ? `<p class="tallessa">Tallennettu tälle laitteelle nimellä ${esc(tallennettu)}.</p><a class="linkki" href="${esc(githubLinkki())}" target="_blank" rel="noopener">Lähetä GitHubin pistetauluun</a><p>Paina GitHubissa Create. Lähetys vaatii GitHub-tunnuksen, ja tulos näkyy julkisesti.</p>`
-        : `<div class="nimi"><label for="nimimerkki">Nimimerkki</label><input id="nimimerkki" maxlength="20" autocomplete="nickname" value="${esc(muisti.lue('betonilastaus-nimi') || '')}"><button data-toiminto="tallenna-pisteet">Tallenna</button></div>`}
-      <h3>GitHubin pistetaulu</h3><div id="github-taulu">${githubTaulu === 'ladataan' ? '<p>Ladataan…</p>' : taulu(githubTaulu)}</div>
-      <h3>Tämän laitteen parhaat</h3>${taulu(paikalliset())}
-      <div class="lopuksi"><button data-toiminto="uudestaan">Uusi vuoro</button><button data-toiminto="valikko">Vaihda tehdas</button></div>`);
+      <details><summary>${T('Varaston tapahtumat', 'Yard events')} (${peli.loki.length})</summary><ol class="loki">${peli.loki.map((l) => `<li><time>${kello(l.aikaS)}</time>${esc(peliTeksti(l.teksti))}</li>`).join('')}</ol></details>
+      ${tallennettu ? `<p class="tallessa">${T('Tallennettu tälle laitteelle nimellä', 'Saved on this device as')} ${esc(tallennettu)}.</p><a class="linkki" href="${esc(githubLinkki())}" target="_blank" rel="noopener">${T('Lähetä GitHubin pistetauluun', 'Send to the GitHub leaderboard')}</a><p>${T('Paina GitHubissa Create. Lähetys vaatii GitHub-tunnuksen, ja tulos näkyy julkisesti.', 'Press Create on GitHub. You need a GitHub account, and the score will be public.')}</p>`
+        : `<div class="nimi"><label for="nimimerkki">${T('Nimimerkki', 'Nickname')}</label><input id="nimimerkki" maxlength="20" autocomplete="nickname" value="${esc(muisti.lue('betonilastaus-nimi') || '')}"><button data-toiminto="tallenna-pisteet">${T('Tallenna', 'Save')}</button></div>`}
+      <h3>${T('GitHubin pistetaulu', 'GitHub leaderboard')}</h3><div id="github-taulu">${githubTaulu === 'ladataan' ? `<p>${T('Ladataan…', 'Loading…')}</p>` : taulu(githubTaulu)}</div>
+      <h3>${T('Tämän laitteen parhaat', 'Best on this device')}</h3>${taulu(paikalliset())}
+      <div class="lopuksi"><button data-toiminto="uudestaan">${T('Uusi vuoro', 'New shift')}</button><button data-toiminto="valikko">${T('Vaihda tehdas', 'Change plant')}</button></div>`);
     haeGithub();
   }
 
@@ -232,25 +255,26 @@
     if (peli.ohi) return;
     if (peli.koukku) { if (peli.koukku.tunnus === tunnus) return; P.palautaKoukusta(peli); nakyma.sovita(); }
     const tulos = P.nosta(peli, tunnus);
-    if (tulos === 'rikki') { const pan = nakyma.riko(tunnus) || 0; A.tehoste('rikki', { pan }); ilmoita(`<b>Elementti rikkoutui</b><span>${esc(tunnus)} hajosi nosturiin. Tilaa uusi punaisesta napista.</span>`, 'suuri rikki', 3600); viesti = peli.viesti; }
+    if (tulos === 'rikki') { const pan = nakyma.riko(tunnus) || 0; A.tehoste('rikki', { pan }); ilmoita(`<b>${T('Elementti rikkoutui', 'Element broken')}</b><span>${esc(tunnus)} ${T('hajosi nosturiin. Tilaa uusi punaisesta napista.', 'broke in the crane. Order a new one with the red button.')}</span>`, 'suuri rikki', 3600); viesti = peli.viesti; }
     else if (tulos) A.tehoste('napautus');
   }
   const TOIMINNOT = {
+    kieli: (d) => { if (d.kieli !== K.nyt) { K.aseta(d.kieli); paivitaKieli(); if (nakyma) { aloitaEsittely(); mittaa(); } } },
     aloita: (d) => aloita(d.tehdas, d.hyryla === '1'),
-    aani: () => { A.aseta(AANITILAT[A.tila][0]); if (peli) ilmoita(AANITILAT[A.tila][1], 'tieto', 1300); },
-    laiturit: (d) => { const r = P.asetaLaiturit(peli, Number(d.lkm)); if (!r.ok) ilmoita(esc(r.syy), 'virhe'); else P.paivita(peli, 0); },
+    aani: () => { A.aseta(AANITILAT[A.tila]); if (peli) ilmoita(aanenSelite(), 'tieto', 1300); },
+    laiturit: (d) => { const r = P.asetaLaiturit(peli, Number(d.lkm)); if (!r.ok) ilmoita(esc(peliTeksti(r.syy)), 'virhe'); else P.paivita(peli, 0); },
     palauta: () => P.palautaKoukusta(peli),
     laske: (d) => {
       const nro = Number(d.laituri);
-      if (peli.koukku) { const ennen = peli.pisteet, r = P.laskeKoukusta(peli, d.alue, d.kohde, nro); if (!r.ok) { viesti = peli.viesti; virhe(r.syy, peli.pisteet - ennen); } else A.tehoste('napautus'); }
+      if (peli.koukku) { const ennen = peli.pisteet, r = P.laskeKoukusta(peli, d.alue, d.kohde, nro); if (!r.ok) { viesti = peli.viesti; virhe(peliTeksti(r.syy), peli.pisteet - ennen); } else A.tehoste('napautus'); }
       else if (P.nostaTakaisin(peli, d.alue, d.kohde, nro)) A.tehoste('napautus');
-      else ilmoita('Napauta ensin elementtiä varastosta', 'tieto', 1600);
+      else ilmoita(T('Napauta ensin elementtiä varastosta', 'Tap an element in the yard first'), 'tieto', 1600);
     },
-    'tilaa-uusi': () => { const ennen = peli.pisteet, r = P.tilaaUusi(peli); viesti = peli.viesti; if (!r.ok) virhe(viesti.teksti, peli.pisteet - ennen); else { A.tehoste('tilaus'); ilmoita(esc(viesti.teksti), 'ok'); } },
+    'tilaa-uusi': () => { const ennen = peli.pisteet, r = P.tilaaUusi(peli); viesti = peli.viesti; if (!r.ok) virhe(peliTeksti(viesti.teksti), peli.pisteet - ennen); else { A.tehoste('tilaus'); ilmoita(esc(peliTeksti(viesti.teksti)), 'ok'); } },
     'hae-alusta': avaaAlusta, 'poisto-valinta': avaaPoisto, sulje: suljeArkki,
-    'valitse-alusta': (d) => { const r = P.haeAlusta(peli, Number(d.kuorma)); suljeArkki(); if (!r.ok) ilmoita(esc(r.syy), 'virhe'); },
-    'vie-alusta': () => { const r = P.vieAlustaValmiskuormiin(peli); if (!r.ok) ilmoita('Lastaa alusta ensin täyteen kuormakirjan mukaan', 'tieto'); else ilmoita('Vetomestari vie alustan valmiskuormiin', 'ok'); },
-    'poista-rekka': (d) => { const ennen = peli.pisteet, r = P.poistaRekka(peli, d.rekkari); suljeArkki(); viesti = peli.viesti; if (!r.ok) ilmoita(esc(r.syy), 'virhe'); else { ilmoita(esc(viesti.teksti), viesti.laji); if (peli.pisteet < ennen) pistelappu(String(peli.pisteet - ennen), 0.5, 0.4, true); } },
+    'valitse-alusta': (d) => { const r = P.haeAlusta(peli, Number(d.kuorma)); suljeArkki(); if (!r.ok) ilmoita(esc(peliTeksti(r.syy)), 'virhe'); },
+    'vie-alusta': () => { const r = P.vieAlustaValmiskuormiin(peli); if (!r.ok) ilmoita(T('Lastaa alusta ensin täyteen kuormakirjan mukaan', 'Load the trailer fully first, following the load sheet'), 'tieto'); else ilmoita(T('Vetomestari vie alustan valmiskuormiin', 'The yard tractor parks the finished trailer'), 'ok'); },
+    'poista-rekka': (d) => { const ennen = peli.pisteet, r = P.poistaRekka(peli, d.rekkari); suljeArkki(); viesti = peli.viesti; if (!r.ok) ilmoita(esc(peliTeksti(r.syy)), 'virhe'); else { ilmoita(esc(peliTeksti(viesti.teksti)), viesti.laji); if (peli.pisteet < ennen) pistelappu(String(peli.pisteet - ennen), 0.5, 0.4, true); } },
     ikkuna: (d) => nakyma.asetaIkkuna(Number(d.i)),
     'tallenna-pisteet': () => {
       const nimi = ($('nimimerkki').value || '').trim().slice(0, 20); if (!nimi) { $('nimimerkki').focus(); return; }
@@ -337,11 +361,11 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (A.soiko()) A.pysayta(); } else if (A.tila !== 'pois' && peli) A.kaynnista(); });
 
   const fontit = document.fonts ? Promise.all([500, 700, 800].map((w) => document.fonts.load(`${w} 40px "Barlow Condensed"`, 'PARMA 123'))).catch(() => {}) : Promise.resolve();
-  alkuruutu();
+  paivitaKieli();
   Promise.race([fontit, new Promise((r) => setTimeout(r, 2500))]).then(() => {
     let virheTeksti = '';
     try { luoNakyma(); } catch (e) { virheTeksti = e.message; console.error(e); }
-    if (!nakyma) { $('alku').innerHTML = `<div class="otsikko"><h1>3D ei käynnisty</h1><p>Tämä selain ei tue pelin grafiikkaa (WebGL2). Kokeile uudempaa selainta tai pelaa versiota 1.0.</p><a class="linkki" href="../">Avaa 1.0</a><p>${esc(virheTeksti.slice(0, 120))}</p></div>`; return; }
+    if (!nakyma) { $('alku').innerHTML = `<div class="otsikko"><h1>${T('3D ei käynnisty', '3D won’t start')}</h1><p>${T('Tämä selain ei tue pelin grafiikkaa (WebGL2). Kokeile uudempaa selainta tai pelaa versiota 1.0.', 'This browser doesn’t support the game’s graphics (WebGL2). Try a newer browser, or play version 1.0 in Finnish.')}</p><a class="linkki" href="../">${T('Avaa 1.0', 'Open 1.0')}</a><p>${esc(virheTeksti.slice(0, 120))}</p></div>`; return; }
     aloitaEsittely(); mittaa(); edellinen = performance.now(); requestAnimationFrame(ruutu);
     // Selaintestejä varten.
     window.Testi = { get peli() { return peli; }, get nakyma() { return nakyma; }, askel, nostaElementti: (x) => { nostaElementti(x); nakyma.sovita(); paivitaTekstit(); }, mitat };

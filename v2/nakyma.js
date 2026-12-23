@@ -38,8 +38,9 @@
   const raja = (x, a, b) => Math.max(a, Math.min(b, x));
   const pehmea = (t) => { t = raja(t, 0, 1); return t * t * (3 - 2 * t); };
   const lahesty = (a, b, nopeus, dt) => lerp(b, a, Math.exp(-nopeus * dt));
-  const tonnit = (kg) => (kg / 1000).toFixed(1).replace('.', ',') + ' t';
-  const metrit = (mm) => (mm / 1000).toFixed(1).replace('.', ',') + ' m';
+  const { T, peliTeksti, desimaali } = window.Kieli;
+  const tonnit = (kg) => desimaali(kg / 1000) + ' t';
+  const metrit = (mm) => desimaali(mm / 1000) + ' m';
   const hajautus = (teksti) => { let h = 7; for (const c of teksti) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 
   function luoKartta(piirto) {
@@ -50,11 +51,15 @@
       if ('letterSpacing' in c) c.letterSpacing = vali + 'px';
       c.fillText(t, x + vali / 2, y);
     };
-    c.fillStyle = '#fff';
-    teksti(S.yritys, 512, 68, 118, 800, 14);
-    teksti('BETONIELEMENTIT', 1535, 68, 104, 700, 10);
-    ['1', '2', '3', '4', 'V', 'O'].forEach((t, i) => teksti(t, i * 128 + 64, 200, 124));
-    teksti('KIIRE', 960, 198, 124); teksti('LAITURI 1', 1344, 198, 92); teksti('LAITURI 2', 1728, 198, 92); teksti('ALUSTA', 1216, 454, 100);
+    // Pihan kyltit valitulla kielellä; kielen vaihtuessa ne maalataan uudelleen samoihin kohtiin.
+    const kyltit = () => {
+      c.clearRect(0, 0, K, 255); c.clearRect(1024, 390, 512, 122); c.fillStyle = '#fff';
+      teksti(S.yritys, 512, 68, 118, 800, 14);
+      teksti(T('BETONIELEMENTIT', 'PRECAST CONCRETE'), 1535, 68, 104, 700, T(10, 5));
+      ['1', '2', '3', '4', T('V', 'L'), T('O', 'R')].forEach((t, i) => teksti(t, i * 128 + 64, 200, 124));
+      teksti(T('KIIRE', 'RUSH'), 960, 198, 124); teksti(T('LAITURI 1', 'DOCK 1'), 1344, 198, 92); teksti(T('LAITURI 2', 'DOCK 2'), 1728, 198, 92); teksti(T('ALUSTA', 'TRAILER'), 1216, 454, 100);
+    };
+    kyltit();
     const pallo = (x, y, r, vaiheet) => { const g = c.createRadialGradient(x, y, 0, x, y, r); vaiheet.forEach(([p, a]) => g.addColorStop(p, `rgba(255,255,255,${a})`)); c.fillStyle = g; c.fillRect(x - 128, y - 128, 256, 256); };
     pallo(128, 384, 126, [[0, 1], [0.12, 0.55], [0.35, 0.18], [0.7, 0.04], [1, 0]]);
     for (let i = 0; i < 26; i++) { const a = i * 2.4, r = Math.sqrt(i / 26) * 62; const g = c.createRadialGradient(384 + Math.cos(a) * r, 384 + Math.sin(a) * r, 0, 384 + Math.cos(a) * r, 384 + Math.sin(a) * r, 52); g.addColorStop(0, 'rgba(255,255,255,.2)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(256, 256, 256, 256); }
@@ -86,6 +91,7 @@
     const lk = document.createElement('canvas'); lk.width = LAPPU.w; lk.height = LAPPU.h;
     const l = lk.getContext('2d');
     return {
+      paivitaKyltit() { kyltit(); piirto.kartalle(k, 0, 0); },
       lappu(rivi1, rivi2, kilpi) {
         const nro = vapaat.pop() ?? 0;
         l.clearRect(0, 0, LAPPU.w, LAPPU.h);
@@ -169,8 +175,8 @@
         const L = S.laatta;
         el.pituus = 0.95 + ((e.pituusMm - L.minPituusMm) / (L.maxPituusMm - L.minPituusMm)) * 1.3;
         el.kork = 0.14 + e.korkeusMm / 1000 * 0.85; el.leveys = e.kavennettu ? 1.5 : 2.05;
-        el.lappu = kartta.lappu(e.tunnus, `${tonnit(e.painoKg)} · ${metrit(e.pituusMm)}${e.kavennettu ? ' · KAV.' : ''}`);
-      } else { el.kork = MITAT.seinaK; el.lappu = kartta.lappu(e.tunnus, `${tonnit(e.painoKg)} · ${e.tyyppi}`); }
+        el.lappu = kartta.lappu(e.tunnus, `${tonnit(e.painoKg)} · ${metrit(e.pituusMm)}${e.kavennettu ? T(' · KAV.', ' · NARROW') : ''}`);
+      } else { el.kork = MITAT.seinaK; el.lappu = kartta.lappu(e.tunnus, `${tonnit(e.painoKg)} · ${peliTeksti(e.tyyppi)}`); }
       elementit.set(e.tunnus, el);
     }
     function poistaElementti(el) { kartta.vapauta(el.lappu); elementit.delete(el.e.tunnus); if (nosturi.kuorma === el) nosturi.kuorma = null; }
@@ -704,6 +710,7 @@
         const ala_ = kamera.ruudulle(x, seina ? 0.1 : 0.4, z + (seina ? 0.3 : el.pituus / 2));
         return { x0: kamera.ruudulle(x - w, 1, z)[0], x1: kamera.ruudulle(x + w, 1, z)[0], y0: yla[1], y1: ala_[1] };
       },
+      paivitaKyltit: kartta.paivitaKyltit,
       vierita(dxPx, leveysPx) { vieritys -= (dxPx / leveysPx) * MITAT.leveys; vieritysNopeus = 0; if (vieritys < -1) vieritys = -1; if (vieritys > vieritysMax + 1) vieritys = vieritysMax + 1; },
       heita(nopeusPx, leveysPx) { vieritysNopeus = raja((-nopeusPx / leveysPx) * MITAT.leveys, -26, 26); },
       vieritykseen(tunnus) { const el = elementit.get(tunnus); if (el && el.rivi != null) { vieritys = raja((el.sarake - 1.5) * MITAT.sarakeVali, 0, vieritysMax); vieritysNopeus = 0; } },

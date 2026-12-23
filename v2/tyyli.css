@@ -93,6 +93,8 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 
 /* Aloitusruutu */
 #alku { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: calc(var(--ylos) + 22px) 16px calc(var(--alas) + 18px); overflow-y: auto; color: #fff; background: linear-gradient(rgba(34, 12, 14, .82), rgba(34, 12, 14, .35) 30%, rgba(24, 10, 12, 0) 40%, rgba(24, 10, 12, 0) 58%, rgba(20, 9, 11, .92) 76%); }
+.kieli { position: absolute; z-index: 1; right: 16px; top: calc(var(--ylos) + 12px); display: flex; background: var(--kotelo); border-radius: 10px; padding: 2px; }
+.kieli button { width: 46px; height: 44px; border-radius: 8px; font-weight: 800; font-size: 18px; color: #d5d7db; } .kieli button[aria-pressed="true"] { background: var(--kelta); color: var(--muste); }
 .otsikko { text-align: left; } .otsikko p { font-weight: 700; font-size: 19px; }
 .otsikko h1 { font-weight: 800; font-size: min(25vw, 12.5vh, 100px); line-height: .86; letter-spacing: -.015em; margin: 4px 0 8px -3px; text-shadow: 0 4px 24px rgba(30, 5, 5, .5); hyphens: manual; }
 .tehtaat { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: auto; }
