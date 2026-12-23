@@ -1,14 +1,14 @@
 // Betonilastaus 2.0: käyttöliittymä ja kosketusohjaus. Säännöt: ../peli.js, kuva: nakyma.js, äänet: aani.js.
 (function () {
   'use strict';
-  const P = window.Peli, S = P.SAANNOT, A = window.Aani, K = window.Kieli, { T, peliTeksti } = K;
+  const P = window.Peli, S = P.SAANNOT, A = window.Aani, K = window.Kieli, Y = window.Pistetaulu, { T, peliTeksti } = K;
   const $ = (id) => document.getElementById(id);
   const nayttamo = $('nayttamo'), kangas = $('piha');
   const MUTINA_VALI_S = 20; // sama väli kuin 1.0:ssa (CLAUDE.md, Jono, pisteet ja häviö)
   const SANOMAT = ['#!@%', '&%$#!', '@#*!'];
 
   let nakyma = null, peli = null, esittely = null, esittelyS = 0, edellinen = 0, lokiI = 0, viesti = null, naytetytPisteet = 0, seuraavaTeksti = 0, viimeAsetukset = null;
-  let tallennettu = null, githubTaulu = null, tarkkuus = 1, ruutuAjat = [], arkkiAuki = null;
+  let tallennettu = null, yhteinen = uusiYhteinen(), tarkkuus = 1, ruutuAjat = [], arkkiAuki = null;
   const saadut = new Map(), ankkurit = new Map();
   const mitat = { yla: 150, ala: 112, leveys: 390, korkeus: 844 };
 
@@ -27,6 +27,8 @@
   const AANITILAT = { paalla: 'tehosteet', tehosteet: 'pois', pois: 'paalla' };
   const aanenSelite = () => ({ paalla: T('Musiikki ja tehosteet päällä', 'Music and effects on'), tehosteet: T('Vain tehosteet päällä', 'Effects only'), pois: T('Äänet pois', 'Sound off') }[A.tila]);
 
+  // Tunnisteen ansiosta sama peli tallentuu yhteiseen pistetauluun vain kerran.
+  function uusiYhteinen() { return { id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`, lista: null, lahetys: null }; }
   function tehtaanNimi(p) { return p.hyryla ? (p.tehdas === 'seina' ? 'Nurmijärvi' : 'Hyrylä') : p.tehdas === 'seina' ? 'Seinätehdas' : 'Ontelotehdas'; }
 
   // --- Aloitusruutu ---
@@ -75,7 +77,7 @@
     esittely = null;
     peli = P.uusiPeli(tehdas, Date.now(), 1, { hyryla });
     P.paivita(peli, 0);
-    lokiI = 0; viesti = peli.viesti; naytetytPisteet = 0; tallennettu = null; githubTaulu = null; saadut.clear();
+    lokiI = 0; viesti = peli.viesti; naytetytPisteet = 0; tallennettu = null; yhteinen = uusiYhteinen(); saadut.clear();
     $('ankkurit').innerHTML = ''; ankkurit.clear(); $('ilmoitukset').innerHTML = ''; suljeArkki();
     nayttamo.classList.remove('valikossa'); $('alku').hidden = true; $('hud').hidden = false; $('saadin').hidden = false;
     A.alusta(); A.asetaTempo(P.musiikinTempo(peli));
@@ -222,18 +224,39 @@
       <button class="sulje" data-toiminto="sulje">${T('Peru', 'Cancel')}</button>`);
   }
 
-  const REPO = 'GentZu90/betonilastaus-peli', AVAIN = 'betonilastaus-pisteet';
+  const AVAIN = 'betonilastaus-pisteet';
   const paikalliset = () => { try { return JSON.parse(muisti.lue(AVAIN) || '[]'); } catch (e) { return []; } };
   const taulu = (lista) => (Array.isArray(lista) && lista.length ? `<ol class="taulu">${lista.slice(0, 10).map((x) => `<li><b>${esc(x.nimi)}</b><span>${esc(peliTeksti(String(x.tehdas)))}</span><em>${Number(x.pisteet) || 0}</em></li>`).join('')}</ol>` : `<p>${T('Ei vielä tuloksia.', 'No scores yet.')}</p>`);
-  function githubLinkki() {
-    const x = peli.tulos;
-    return `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(`Pisteet: ${x.nimi} – ${x.pisteet} p`)}&body=${encodeURIComponent(`nimimerkki: ${x.nimi}\npisteet: ${x.pisteet}\ntehdas: ${x.tehdas}\ntaso: ${x.taso}\nkuormia: ${x.kuormia}\npvm: ${x.pvm}`)}`;
+  // Yhteinen pistetaulu: lista on taulukko, 'ladataan' tai 'virhe'; lahetys on null, 'kesken', 'ok' tai 'virhe'.
+  function yhteinenHtml() {
+    if (yhteinen.lista === 'ladataan') return `<p>${T('Ladataan…', 'Loading…')}</p>`;
+    if (yhteinen.lista === 'virhe') return `<p>${T('Pistetaulu ei vastaa juuri nyt.', 'The leaderboard is not responding right now.')}</p>`;
+    return taulu(yhteinen.lista);
   }
-  function haeGithub() {
-    if (githubTaulu || location.protocol === 'file:') return; githubTaulu = 'ladataan';
-    fetch(`https://api.github.com/repos/${REPO}/issues?state=all&per_page=100`).then((v) => v.json()).then((l) => {
-      githubTaulu = l.filter((i) => /^Pisteet: /.test(i.title || '')).map((i) => { const k = (n) => ((i.body || '').match(new RegExp(`^${n}: (.*)$`, 'm')) || [])[1] || ''; return { nimi: k('nimimerkki').slice(0, 20), pisteet: Number(k('pisteet')) || 0, tehdas: k('tehdas') }; }).sort((a, b) => b.pisteet - a.pisteet);
-    }).catch(() => { githubTaulu = []; }).finally(() => { const el = $('github-taulu'); if (el) el.innerHTML = taulu(githubTaulu); });
+  function lahetysHtml() {
+    if (!Y.osoite) return '';
+    if (yhteinen.lahetys === 'ok') return `<p class="tallessa">${T('Tulos on yhteisessä pistetaulussa.', 'Your score is on the shared leaderboard.')}</p>`;
+    const kesken = yhteinen.lahetys === 'kesken';
+    return `${yhteinen.lahetys === 'virhe' ? `<p class="lahetysvirhe">${T('Lähetys ei onnistunut. Yritä uudelleen.', 'Sending failed. Please try again.')}</p>` : ''}
+      <button class="linkki" data-toiminto="laheta-pisteet" ${kesken ? 'disabled' : ''}>${kesken ? T('Lähetetään…', 'Sending…') : T('Lähetä yhteiseen pistetauluun', 'Send to the shared leaderboard')}</button>
+      <p>${T('Nimimerkki ja pisteet näkyvät kaikille pelaajille.', 'Your nickname and score will be visible to all players.')}</p>`;
+  }
+  function paivitaYhteinen() {
+    if ($('lahetys')) $('lahetys').innerHTML = tallennettu ? lahetysHtml() : '';
+    if ($('yhteinen-taulu')) $('yhteinen-taulu').innerHTML = yhteinenHtml();
+  }
+  function haeYhteinen() {
+    if (!Y.osoite || yhteinen.lista) return;
+    const oma = yhteinen; oma.lista = 'ladataan'; paivitaYhteinen();
+    Y.hae().catch(() => 'virhe').then((l) => { if (oma.lista === 'ladataan') oma.lista = l; if (oma === yhteinen) paivitaYhteinen(); });
+  }
+  function lahetaPisteet() {
+    const oma = yhteinen; if (oma.lahetys === 'kesken' || oma.lahetys === 'ok') return;
+    const { nimi, pisteet, tehdas, kuormia } = peli.tulos;
+    oma.lahetys = 'kesken'; paivitaYhteinen();
+    Y.laheta({ id: oma.id, nimi, pisteet, tehdas, kuormia, aikaS: Math.floor(peli.aikaS) })
+      .then((l) => { oma.lahetys = 'ok'; oma.lista = l; }).catch(() => { oma.lahetys = 'virhe'; })
+      .then(() => { if (oma === yhteinen) paivitaYhteinen(); });
   }
   function avaaLoppu() {
     const n = (laji) => peli.loki.filter((l) => l.laji === laji).length;
@@ -242,12 +265,12 @@
       <div class="tulos">${peli.pisteet}<span>${T('pistettä', 'points')}</span></div>
       <dl>${rivit.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
       <details><summary>${T('Varaston tapahtumat', 'Yard events')} (${peli.loki.length})</summary><ol class="loki">${peli.loki.map((l) => `<li><time>${kello(l.aikaS)}</time>${esc(peliTeksti(l.teksti))}</li>`).join('')}</ol></details>
-      ${tallennettu ? `<p class="tallessa">${T('Tallennettu tälle laitteelle nimellä', 'Saved on this device as')} ${esc(tallennettu)}.</p><a class="linkki" href="${esc(githubLinkki())}" target="_blank" rel="noopener">${T('Lähetä GitHubin pistetauluun', 'Send to the GitHub leaderboard')}</a><p>${T('Paina GitHubissa Create. Lähetys vaatii GitHub-tunnuksen, ja tulos näkyy julkisesti.', 'Press Create on GitHub. You need a GitHub account, and the score will be public.')}</p>`
+      ${tallennettu ? `<p class="tallessa">${T('Tallennettu tälle laitteelle nimellä', 'Saved on this device as')} ${esc(tallennettu)}.</p><div id="lahetys">${lahetysHtml()}</div>`
         : `<div class="nimi"><label for="nimimerkki">${T('Nimimerkki', 'Nickname')}</label><input id="nimimerkki" maxlength="20" autocomplete="nickname" value="${esc(muisti.lue('betonilastaus-nimi') || '')}"><button data-toiminto="tallenna-pisteet">${T('Tallenna', 'Save')}</button></div>`}
-      <h3>${T('GitHubin pistetaulu', 'GitHub leaderboard')}</h3><div id="github-taulu">${githubTaulu === 'ladataan' ? `<p>${T('Ladataan…', 'Loading…')}</p>` : taulu(githubTaulu)}</div>
+      ${Y.osoite ? `<h3>${T('Yhteinen pistetaulu', 'Shared leaderboard')}</h3><div id="yhteinen-taulu">${yhteinenHtml()}</div>` : ''}
       <h3>${T('Tämän laitteen parhaat', 'Best on this device')}</h3>${taulu(paikalliset())}
       <div class="lopuksi"><button data-toiminto="uudestaan">${T('Uusi vuoro', 'New shift')}</button><button data-toiminto="valikko">${T('Vaihda tehdas', 'Change plant')}</button></div>`);
-    haeGithub();
+    haeYhteinen();
   }
 
   // --- Toiminnot ---
@@ -276,6 +299,7 @@
     'vie-alusta': () => { const r = P.vieAlustaValmiskuormiin(peli); if (!r.ok) ilmoita(T('Lastaa alusta ensin täyteen kuormakirjan mukaan', 'Load the trailer fully first, following the load sheet'), 'tieto'); else ilmoita(T('Vetomestari vie alustan valmiskuormiin', 'The yard tractor parks the finished trailer'), 'ok'); },
     'poista-rekka': (d) => { const ennen = peli.pisteet, r = P.poistaRekka(peli, d.rekkari); suljeArkki(); viesti = peli.viesti; if (!r.ok) ilmoita(esc(peliTeksti(r.syy)), 'virhe'); else { ilmoita(esc(peliTeksti(viesti.teksti)), viesti.laji); if (peli.pisteet < ennen) pistelappu(String(peli.pisteet - ennen), 0.5, 0.4, true); } },
     ikkuna: (d) => nakyma.asetaIkkuna(Number(d.i)),
+    'laheta-pisteet': lahetaPisteet,
     'tallenna-pisteet': () => {
       const nimi = ($('nimimerkki').value || '').trim().slice(0, 20); if (!nimi) { $('nimimerkki').focus(); return; }
       const nyt = new Date(), pvm = `${nyt.getFullYear()}-${String(nyt.getMonth() + 1).padStart(2, '0')}-${String(nyt.getDate()).padStart(2, '0')}`;
@@ -287,7 +311,7 @@
   nayttamo.addEventListener('click', (e) => {
     const n = e.target.closest('[data-toiminto]');
     if (!n) { if (e.target === $('arkki') && arkkiAuki !== 'loppu') suljeArkki(); return; }
-    if (peli?.ohi && !['aani', 'tallenna-pisteet', 'uudestaan', 'valikko'].includes(n.dataset.toiminto)) return;
+    if (peli?.ohi && !['aani', 'tallenna-pisteet', 'laheta-pisteet', 'uudestaan', 'valikko'].includes(n.dataset.toiminto)) return;
     TOIMINNOT[n.dataset.toiminto](n.dataset);
     if (peli && nakyma) { nakyma.sovita(); paivitaTekstit(); }
   });

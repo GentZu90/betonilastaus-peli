@@ -12,7 +12,7 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 - Aja sääntötestit: `node --test "testit/*.test.js"` (Noden oma testiajuri).
 - Aja selaintarkistus: `node testit/selain-tarkistus.mjs` (Playwright + Chromium headless-tilassa).
 - Tiedostot: `index.html` (sivu), `peli.js` (pelilogiikka ja `SAANNOT`, ei DOM-viittauksia), `kayttoliittyma.js` (näkymä ja kosketus), `musiikki.js` (joulumusiikki ja äänitehosteet Web Audiolla), `tyyli.css` ja kansio `testit/`.
-- Versio 2.0 on kansiossa `v2/` ja käyttää samaa `peli.js`-tiedostoa: `piirto.js` (oma WebGL2-moottori), `nakyma.js` (3D-piha ja animaatiot), `aani.js` (musiikki ja tehosteet), `ohjaus.js` (paneelit ja kosketus), `kielet.js` (FI/EN-käännökset) ja `fontit/` (Barlow Condensed, OFL-lisenssi).
+- Versio 2.0 on kansiossa `v2/` ja käyttää samaa `peli.js`-tiedostoa: `piirto.js` (oma WebGL2-moottori), `nakyma.js` (3D-piha ja animaatiot), `aani.js` (musiikki ja tehosteet), `ohjaus.js` (paneelit ja kosketus), `kielet.js` (FI/EN-käännökset), `pistetaulu.js` (yhteinen pistetaulu) ja `fontit/` (Barlow Condensed, OFL-lisenssi).
 - Aja 2.0:n selaintarkistus: `node testit/selain-tarkistus-v2.mjs`; `KUVAT=kansio` tallentaa kuvat ja `AANET=1` tulostaa äänitasot.
 
 ## Kovat säännöt (ei poikkeuksia)
@@ -103,7 +103,8 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 ### Loppuraportti ja pistetaulu
 - Pelin loputtua näytetään raportti pisteistä sekä varastolla sattuneista tapahtumista aikajärjestyksessä.
 - Pelaaja voi tallentaa pisteet nimimerkillä laitteen omaan pistetauluun.
-- Tallennetut pisteet voi lähettää GitHubin pistetauluun, joka on pelin repon issue, jonka otsikko alkaa "Pisteet: "; lähettäminen vaatii GitHub-tunnuksen.
+- Versiossa 2.0 tallennetut pisteet voi lähettää ilman tunnusta yhteiseen pistetauluun, joka on käyttäjän Google-taulukko (`pistetaulu/pistetaulu.gs`, asennus `pistetaulu/asennus.md`).
+- Versiossa 1.0 tallennetut pisteet voi lähettää GitHubin pistetauluun, joka on pelin repon issue, jonka otsikko alkaa "Pisteet: "; lähettäminen vaatii GitHub-tunnuksen.
 - Pistetaulut näyttävät 10 parasta tulosta.
 
 ## Näin täällä tehdään

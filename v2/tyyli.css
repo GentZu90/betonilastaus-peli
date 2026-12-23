@@ -101,7 +101,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .tehtaat button { text-align: left; background: var(--paperi); color: var(--muste); border-radius: 4px 4px 8px 8px; border-top: 6px solid var(--lato); padding: 9px 12px 11px; min-height: 66px; box-shadow: 0 8px 20px rgba(15, 4, 5, .45); transition: transform .1s; }
 .tehtaat button:active { transform: scale(.97); } .tehtaat b { display: block; font-weight: 800; font-size: 23px; line-height: 1.05; } .tehtaat span { font-size: 15px; color: #55524a; }
 #alku details { margin-top: 12px; font-size: 17px; } #alku summary { min-height: 44px; line-height: 44px; font-weight: 700; } #alku ol { padding-left: 20px; } #alku li { margin: 4px 0; }
-.linkki { display: block; text-align: center; font-weight: 700; font-size: 18px; line-height: 48px; border-radius: 8px; background: var(--sini); color: #fff; text-decoration: none; margin: 8px 0; }
+.linkki { display: block; width: 100%; text-align: center; font-weight: 700; font-size: 18px; line-height: 48px; border-radius: 8px; background: var(--sini); color: #fff; text-decoration: none; margin: 8px 0; }
 
 /* Arkit ja vuororaportti */
 #arkki { position: absolute; inset: 0; z-index: 5; display: flex; align-items: flex-end; background: rgba(18, 8, 9, .55); animation: haive .2s both; } @keyframes haive { from { opacity: 0; } }
@@ -117,6 +117,7 @@ dl div { display: flex; justify-content: space-between; border-top: 1px solid va
 .paperi summary { min-height: 44px; line-height: 44px; font-weight: 700; border-top: 1px solid var(--viiva); } .loki { list-style: none; padding: 0; font-size: 15px; } .loki li { display: flex; gap: 8px; padding: 2px 0; } .loki time { flex: none; width: 34px; color: var(--haalea); font-variant-numeric: tabular-nums; }
 .nimi { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; margin-top: 8px; } .nimi label { grid-column: 1 / -1; font-weight: 700; } .nimi input { font: 700 20px "Barlow Condensed", sans-serif; height: 48px; padding: 0 12px; border: 2px solid var(--muste); border-radius: 8px; background: #fff; color: var(--muste); -webkit-user-select: text; user-select: text; } .nimi button { background: var(--muste); color: #fff; font-weight: 700; padding: 0 18px; border-radius: 8px; }
 .taulu { list-style: none; padding: 0; counter-reset: s; } .taulu li { counter-increment: s; display: flex; gap: 8px; padding: 3px 0; border-top: 1px solid var(--viiva); } .taulu li::before { content: counter(s); width: 18px; color: var(--haalea); } .taulu span { color: var(--haalea); } .taulu em { margin-left: auto; font-style: normal; font-weight: 800; }
+.linkki[disabled] { opacity: .6; } .paperi .lahetysvirhe { color: #a3261a; font-weight: 700; margin-top: 8px; }
 .tallessa { font-weight: 700; margin-top: 8px; }
 .lopuksi { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; position: sticky; bottom: calc(-16px - var(--alas)); padding: 12px 0 calc(12px + var(--alas)); background: var(--paperi); } .lopuksi button { height: 52px; border-radius: 8px; font-weight: 800; font-size: 19px; background: #dcd7c8; } .lopuksi button:first-child { background: var(--lato); color: #fff; }
 @media (prefers-reduced-motion: reduce) { .kupla span, .hehkuu { animation: none; } }

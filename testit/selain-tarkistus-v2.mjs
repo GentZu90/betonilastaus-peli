@@ -19,6 +19,7 @@ await new Promise((r) => palvelin.once('listening', r));
 const osoite = `http://localhost:${palvelin.address().port}/v2/index.html?laatu=kevyt`;
 
 const selain = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+const TAULU = 'https://script.google.com/macros/s/testi/exec';
 const virheet = [];
 let leveysMax = 0;
 
@@ -26,11 +27,16 @@ async function avaa(korkeus, kieli = 'fi') {
   const sivu = await selain.newPage({ viewport: { width: 390, height: korkeus }, hasTouch: true });
   sivu.on('console', (v) => { if (v.type() === 'error') virheet.push(v.text()); });
   sivu.on('pageerror', (v) => virheet.push(String(v.stack || v)));
-  await sivu.route('https://api.github.com/**', (r) => r.fulfill({ contentType: 'application/json', body: '[]' }));
+  // Jäljitelty Google-pistetaulu: ensimmäinen lähetys epäonnistuu, toinen onnistuu.
+  let lahetyksia = 0; const lista = [{ nimi: 'Toinen <b>pelaaja</b>', pisteet: 900, tehdas: 'Ontelotehdas' }];
+  await sivu.route(TAULU, (r) => {
+    if (r.request().method() === 'POST') { if (++lahetyksia === 1) { r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"ok":false}' }); return; } const x = JSON.parse(r.request().postData()); lista.push({ nimi: x.nimi, pisteet: x.pisteet, tehdas: x.tehdas }); }
+    r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ ok: true, parhaat: lista }) });
+  });
   // Kello etenee vain käskystä, jotta tarkistus on nopea ja toistettava.
   await sivu.addInitScript(() => { window.requestAnimationFrame = () => 0; });
   await sivu.goto(osoite);
-  await sivu.waitForFunction(() => window.Testi);
+  await sivu.waitForFunction(() => window.Testi); await sivu.evaluate((o) => { window.Pistetaulu.osoite = o; }, TAULU);
   if (kieli !== 'fi') await sivu.click(`[data-kieli="${kieli}"]`);
   return sivu;
 }
@@ -123,6 +129,11 @@ async function pelaa(tehdas, korkeus, kieli) {
   await aja(sivu, 330); await sivu.waitForSelector('#nimimerkki', { timeout: 15000 }); await tarkista();
   await mittaa(sivu); await sivu.fill('#nimimerkki', 'Testaaja'); await sivu.click('[data-toiminto="tallenna-pisteet"]');
   vaadi(await sivu.evaluate(() => JSON.parse(localStorage.getItem('betonilastaus-pisteet') || '[]').some((x) => x.nimi === 'Testaaja')), `${nimi}: pisteet eivät tallentuneet`);
+  await sivu.click('[data-toiminto="laheta-pisteet"]'); await sivu.waitForSelector('.lahetysvirhe'); await tarkista();
+  await kuva(sivu, `v2-${tehdas}-${korkeus}-lahetysvirhe.png`);
+  await sivu.click('[data-toiminto="laheta-pisteet"]'); await sivu.waitForSelector('#lahetys .tallessa');
+  vaadi(await sivu.evaluate(() => { const t = document.querySelector('#yhteinen-taulu'); return /Testaaja/.test(t.textContent) && !t.querySelector('b b'); }), `${nimi}: tulos ei näy yhteisessä pistetaulussa`);
+  await sivu.evaluate(() => document.querySelector('#lahetys').scrollIntoView());
   await tarkista(); await kuva(sivu, `v2-${tehdas}-${korkeus}-loppu.png`);
   await sivu.click('[data-toiminto="uudestaan"]'); await aja(sivu, 1);
   vaadi(await sivu.evaluate(() => !window.Testi.peli.ohi && window.Testi.peli.aikaS < 3), `${nimi}: uusi vuoro ei alkanut`);
