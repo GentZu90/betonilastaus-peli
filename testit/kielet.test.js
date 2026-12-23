@@ -36,7 +36,7 @@ test('kaikki peli.js:n tekstit kääntyvät englanniksi', () => {
 });
 
 test('elementtien, kaluston ja tehtaiden nimet kääntyvät', () => {
-  for (const nimi of ['Julkisivu', 'Väliseinä', ...P.SAANNOT.kalusto.map((k) => k.lyhyt), 'Seinätehdas', 'Ontelotehdas', 'Ontelolaattatehdas']) assert.ok(K.kaanna(nimi), nimi);
+  for (const nimi of [...Object.values(P.SAANNOT.seina.tyypit).map((t) => t.nimi), ...P.SAANNOT.kalusto.map((k) => k.lyhyt), 'Seinätehdas', 'Ontelotehdas', 'Ontelolaattatehdas']) assert.ok(K.kaanna(nimi), nimi);
 });
 
 test('kieli on oletuksena suomi ja englanti vaihtaa tekstin ja desimaalipisteen', () => {

@@ -268,6 +268,19 @@ test('tunnukset: seinillä V-, SK-, SKE-, AS-, AN-; laatoilla P20–P50, ja nume
   }
 });
 
+test('seinäelementin tunnus määrää tyypin ja sallitut aukot', () => {
+  const arpa = P.luoArpoja(4), nahty = {};
+  for (let i = 0; i < 1000; i++) {
+    const e = P.arvoSeinaelementti(arpa), alku = e.tunnus.split('-')[0];
+    assert.equal(e.alku, alku);
+    assert.equal(e.tyyppi, { V: 'Väliseinä', SK: 'Sisäkuori', SKE: 'Eristetty sisäkuori', AS: 'Kantava sokkeli', AN: 'Sokkeli' }[alku]);
+    if (!['SK', 'SKE'].includes(alku)) assert.equal(e.ikkuna, false, `${alku}: ikkuna`);
+    if (['AS', 'AN'].includes(alku)) assert.equal(e.ovi, false, `${alku}: ovi`);
+    nahty[alku] = { ovi: nahty[alku]?.ovi || e.ovi, ikkuna: nahty[alku]?.ikkuna || e.ikkuna };
+  }
+  assert.deepEqual(nahty, { V: { ovi: true, ikkuna: false }, SK: { ovi: true, ikkuna: true }, SKE: { ovi: true, ikkuna: true }, AS: { ovi: false, ikkuna: false }, AN: { ovi: false, ikkuna: false } });
+});
+
 test('ensimmäinen saapumisväli on 60 s ja alaraja 40 s', () => {
   const peli = P.uusiPeli('seina', 1, 1);
   assert.equal(P.saapumisvaliS(peli), 60);

@@ -54,7 +54,7 @@
     [/^Musta rekka (\S+) poistettiin varastoalueelta\.$/, 'Black truck $1 was sent away.'],
     [/^Rekka (\S+) poistettiin varastoalueelta (-?\d+) p\.$/, 'Truck $1 was sent away, $2 pts.'],
     // Elementtien ja kaluston nimet
-    [/^Julkisivu$/, 'Façade'], [/^Väliseinä$/, 'Partition'],
+    [/^Väliseinä$/, 'Partition'], [/^Sisäkuori$/, 'Inner shell'], [/^Eristetty sisäkuori$/, 'Insulated shell'], [/^Kantava sokkeli$/, 'Bearing plinth'], [/^Sokkeli$/, 'Plinth'],
     [/^Puoliperävaunu$/, 'Semi-trailer'], [/^Täysperävaunu$/, 'Full trailer'], [/^Raskas yhdistelmä$/, 'Heavy combination'],
     // Pistetaulun tehtaat; taulu on yhteinen version 1.0 kanssa, joten nimet tallennetaan aina suomeksi
     [/^Seinätehdas$/, 'Wall plant'], [/^Ontelo(?:laatta)?tehdas$/, 'Hollow core plant'],
