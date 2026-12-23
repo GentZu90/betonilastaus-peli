@@ -9,7 +9,7 @@
   <script>
     // Välimuistin ohitus: jos palvelimella on uudempi versio, ladataan sivu uudelleen sen versionumerolla.
     (function () {
-      var VERSIO = '2';
+      var VERSIO = '3';
       if (location.protocol === 'file:') return;
       fetch('versio.json', { cache: 'no-store' }).then(function (v) { return v.json(); }).then(function (tieto) {
         if (tieto.versio && tieto.versio !== VERSIO && location.search.indexOf('v=' + tieto.versio) < 0) {
@@ -18,7 +18,7 @@
       }).catch(function () {});
     })();
   </script>
-  <link rel="stylesheet" href="tyyli.css?v=2">
+  <link rel="stylesheet" href="tyyli.css?v=3">
 </head>
 <body>
   <main id="nayttamo" class="valikossa">
@@ -45,10 +45,10 @@
     <div id="arkki" hidden></div>
   </main>
   <script src="../peli.js?v=18"></script>
-  <script src="kielet.js?v=2"></script>
-  <script src="piirto.js?v=2"></script>
-  <script src="nakyma.js?v=2"></script>
-  <script src="aani.js?v=2"></script>
-  <script src="ohjaus.js?v=2"></script>
+  <script src="kielet.js?v=3"></script>
+  <script src="piirto.js?v=3"></script>
+  <script src="nakyma.js?v=3"></script>
+  <script src="aani.js?v=3"></script>
+  <script src="ohjaus.js?v=3"></script>
 </body>
 </html>
