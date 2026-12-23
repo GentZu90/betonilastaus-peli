@@ -11,7 +11,18 @@
     ],
     painoeroMaxKg: 2000,
     kuljetuskorkeusMaxMm: 3300,
-    seina: { tunnusalut: ['V', 'SK', 'SKE', 'AS', 'AN'], minKg: 5000, maxKg: 11000, lastausjarjestys: [2, 1, 4, 3], vasen: [1, 3], oikea: [2, 4] },
+    seina: {
+      // Tunnuksen alku kertoo elementin tyypin ja sen, millaisia aukkoja siinä voi olla.
+      // Lähde: elementtisuunnittelu.fi, Elementtitunnukset (V, SK, AS, AN).
+      tyypit: {
+        V: { nimi: 'Väliseinä', ovi: 0.5, ikkuna: 0 },
+        SK: { nimi: 'Sisäkuori', ovi: 0.5, ikkuna: 0.7 },
+        SKE: { nimi: 'Eristetty sisäkuori', ovi: 0.5, ikkuna: 0.7 }, // ARVAUS: SKE = SK + eriste, ei ole lähteen luettelossa
+        AS: { nimi: 'Kantava sokkeli', ovi: 0, ikkuna: 0 },
+        AN: { nimi: 'Sokkeli', ovi: 0, ikkuna: 0 },
+      },
+      minKg: 5000, maxKg: 11000, lastausjarjestys: [2, 1, 4, 3], vasen: [1, 3], oikea: [2, 4],
+    },
     laatta: { minKg: 2000, maxKg: 8000, minPituusMm: 3000, maxPituusMm: 12000, tyypit: ['P20', 'P27', 'P32', 'P37', 'P40', 'P50'],
       pinoMaxKpl: 4, pinoMaxKorkeusMm: 3000, pankkoMaxEtaisyysMm: 300 },
     kiroiluRajaS: 60,
@@ -86,16 +97,17 @@
   function uusiTunnus(etuliite) { tunnusLaskuri = tunnusLaskuri >= 9999 ? 1001 : tunnusLaskuri + 1; return `${etuliite}-${tunnusLaskuri}`; }
 
   function arvoSeinaelementti(arpa, painoKg) {
-    const julkisivu = arpa() < 0.4;
+    const alku = arpa.valitse(Object.keys(SAANNOT.seina.tyypit)), tyyppi = SAANNOT.seina.tyypit[alku];
     const paino = painoKg ?? arpa.kokonais(SAANNOT.seina.minKg / 100, SAANNOT.seina.maxKg / 100) * 100;
     return {
-      tunnus: uusiTunnus(arpa.valitse(SAANNOT.seina.tunnusalut)),
+      tunnus: uusiTunnus(alku),
       laji: 'seina',
-      tyyppi: julkisivu ? 'Julkisivu' : 'Väliseinä',
+      alku,
+      tyyppi: tyyppi.nimi,
       painoKg: paino,
       korkeusMm: arpa.kokonais(28, 33) * 100,
-      ovi: arpa() < 0.5,
-      ikkuna: julkisivu && arpa() < 0.7,
+      ovi: arpa() < tyyppi.ovi,
+      ikkuna: arpa() < tyyppi.ikkuna,
     };
   }
 

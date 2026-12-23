@@ -16,12 +16,13 @@
   const V = {
     kelta: vari('#d99a16'), musta: vari('#15171b'), teras: vari('#59616b'), tumma: vari('#262b33'), kumi: vari('#121316'), kromi: vari('#c9d2da'),
     puu: vari('#5f5247'), puna: vari('#a83226'), valko: vari('#f1f0ea'), halli: vari('#6e2a22'), lumi: vari('#d5e0f0'), kuusi: vari('#1f4a33'), runko: vari('#4a3323'),
-    ikkuna: vari('#ffc477'), iho: vari('#d99b76'), lasi: vari('#1a2735'), pukki: vari('#3d6353'), karmi: vari('#efeee8'), sini: vari('#1d3f58'), yksi: [1, 1, 1],
+    ikkuna: vari('#ffc477'), iho: vari('#d99b76'), lasi: vari('#1a2735'), pukki: vari('#3d6353'), karmi: vari('#efeee8'), sini: vari('#1d3f58'), yksi: [1, 1, 1], bitumi: vari('#1d1f23'),
   };
   const REKKAVARIT = ['#2a5b6b', '#cfcabd', '#96342a', '#3c5a46', '#b98434', '#40536f'].map(vari);
   const JOULUVALOT = ['#ff4b38', '#ffc53d', '#4fd46b', '#4fa8ff'].map(vari);
   const BETONIT = ['#9a9a96', '#a6a5a0', '#8d8f8f', '#a19d94'].map(vari);
-  const JULKISIVUT = ['#96584a', '#b3a68f', '#7d4c43', '#c4c1b8'].map(vari);
+  // Seinäelementin ulkonäkö määräytyy tunnuksen alusta: jokainen tyyppi erottuu yhdellä silmäyksellä.
+  const SEINAVARIT = { V: ['#868d95', '#7e858d'].map(vari), SK: ['#d3cec2', '#dad6cc'].map(vari), SKE: ['#b39a62', '#a8905a'].map(vari), AS: ['#66696c', '#707375'].map(vari), AN: ['#66696c', '#707375'].map(vari) };
 
   // Kuvakartan alueet (pikseleinä 2048 × 2048 -kartassa).
   const K = 2048;
@@ -170,7 +171,7 @@
     }
     function uusiElementti(e, heti) {
       const h = hajautus(e.tunnus), [rivi, sarake] = vapaaPaikka();
-      const el = { e, tila: 'varasto', haluttu: 'varasto', rivi, sarake, siemen: (h % 97) / 9.7, h, ky: 0, venytys: 1, ilmesty: heti ? 1 : -Math.random() * 0.7, vari: e.tyyppi === 'Julkisivu' ? JULKISIVUT[h % 4] : BETONIT[h % 4] };
+      const el = { e, tila: 'varasto', haluttu: 'varasto', rivi, sarake, siemen: (h % 97) / 9.7, h, ky: 0, venytys: 1, ilmesty: heti ? 1 : -Math.random() * 0.7, vari: (SEINAVARIT[e.alku] || BETONIT)[h % (SEINAVARIT[e.alku] || BETONIT).length] };
       if (e.laji === 'laatta') {
         const L = S.laatta;
         el.pituus = 0.95 + ((e.pituusMm - L.minPituusMm) / (L.maxPituusMm - L.minPituusMm)) * 1.3;
@@ -497,21 +498,28 @@
         return;
       }
       const w = MITAT.seinaL, h = MITAT.seinaK, p = MITAT.seinaP, v = el.vari;
-      const pinta = e.tyyppi === 'Julkisivu' && el.h % 4 !== 3 ? 8 : 1, q = { ...o, pinta, r: 0.012 };
+      const q = { ...o, r: 0.012 };
       const ikkuna = e.ikkuna ? [-0.98, -0.18] : null, ovi = e.ovi ? [0.32, 0.92] : null;
       const yla = 1.04;
-      if (!ikkuna && !ovi) L(m, 0, h / 2, 0, w, h, p, v, { ...o, pinta });
-      else {
-        L(m, 0, (yla + h) / 2, 0, w, h - yla, p, v, q);
+      // Yksi levy aukkoineen; eristetyssä sisäkuoressa on kaksi: betoni takana ja villa edessä.
+      const levy = (z, paksuus, vari_, asu) => {
+        if (!ikkuna && !ovi) { L(m, 0, h / 2, z, w, h, paksuus, vari_, asu); return; }
+        L(m, 0, (yla + h) / 2, z, w, h - yla, paksuus, vari_, asu);
         let x = -w / 2;
         for (const aukko of [ikkuna, ovi].filter(Boolean)) {
-          if (aukko[0] > x) L(m, (x + aukko[0]) / 2, yla / 2, 0, aukko[0] - x, yla, p, v, q);
+          if (aukko[0] > x) L(m, (x + aukko[0]) / 2, yla / 2, z, aukko[0] - x, yla, paksuus, vari_, asu);
           x = aukko[1];
         }
-        L(m, (x + w / 2) / 2, yla / 2, 0, w / 2 - x, yla, p, v, q);
+        L(m, (x + w / 2) / 2, yla / 2, z, w / 2 - x, yla, paksuus, vari_, asu);
+        if (ikkuna) L(m, (ikkuna[0] + ikkuna[1]) / 2, 0.16, z, ikkuna[1] - ikkuna[0], 0.32, paksuus, vari_, asu);
+      };
+      if (e.alku === 'SKE') { levy(-p * 0.2, p * 0.6, BETONIT[1], q); levy(p * 0.3, p * 0.4, v, { ...q, lumi: 0.1, karheus: 1 }); }
+      else if (e.alku === 'AS' || e.alku === 'AN') { L(m, 0, (h + 0.95) / 2, 0, w, h - 0.95, p, v, q); L(m, 0, 0.475, 0, w, 0.95, p, V.bitumi, { ...q, lumi: 0.1, karheus: 0.5 }); }
+      else levy(0, p, v, ikkuna || ovi ? q : o);
+      if (ikkuna || ovi) {
         if (ikkuna) {
           const kx = (ikkuna[0] + ikkuna[1]) / 2, lx = ikkuna[1] - ikkuna[0];
-          L(m, kx, 0.16, 0, lx, 0.32, p, v, q); L(m, kx, 0.68, 0, lx, 0.72, 0.1, V.karmi, { r: 0.02 }); L(m, kx, 0.68, 0.03, lx - 0.14, 0.58, 0.08, V.lasi, { pinta: 7, r: 0.01 }); L(m, kx, 0.68, 0.06, 0.05, 0.6, 0.06, V.karmi, { r: 0.01 });
+          L(m, kx, 0.68, 0, lx, 0.72, 0.1, V.karmi, { r: 0.02 }); L(m, kx, 0.68, 0.03, lx - 0.14, 0.58, 0.08, V.lasi, { pinta: 7, r: 0.01 }); L(m, kx, 0.68, 0.06, 0.05, 0.6, 0.06, V.karmi, { r: 0.01 });
         }
         if (ovi) { const kx = (ovi[0] + ovi[1]) / 2; for (const s of [ovi[0], ovi[1]]) L(m, s, yla / 2, 0, 0.06, yla, p * 0.8, V.puu, { pinta: 6, r: 0.01 }); L(m, kx, yla - 0.03, 0, ovi[1] - ovi[0], 0.06, p * 0.8, V.puu, { pinta: 6, r: 0.01 }); }
       }
