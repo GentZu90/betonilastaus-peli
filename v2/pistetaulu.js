@@ -4,12 +4,16 @@
   const AIKARAJA_MS = 20000; // ARVAUS: Google-skriptin käynnistys voi kestää useita sekunteja.
 
   async function kutsu(asetukset) {
-    const katkaisin = new AbortController(), ajastin = setTimeout(() => katkaisin.abort(), AIKARAJA_MS);
+    const katkaisin = new AbortController(),
+      ajastin = setTimeout(() => katkaisin.abort(), AIKARAJA_MS);
     try {
-      const v = await fetch(Pistetaulu.osoite, { ...asetukset, signal: katkaisin.signal }), tieto = await v.json();
+      const v = await fetch(Pistetaulu.osoite, { ...asetukset, signal: katkaisin.signal }),
+        tieto = await v.json();
       if (!tieto.ok || !Array.isArray(tieto.parhaat)) throw new Error('pistetaulu ei hyväksynyt pyyntöä');
       return tieto.parhaat;
-    } finally { clearTimeout(ajastin); }
+    } finally {
+      clearTimeout(ajastin);
+    }
   }
 
   const Pistetaulu = {
