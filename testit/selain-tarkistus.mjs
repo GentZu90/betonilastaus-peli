@@ -28,6 +28,8 @@ await kuva('alku.png');
 
 for (const tehdas of ['seina', 'laatta']) {
   await sivu.goto(osoite);
+  // Häiriöt pois, jotta lastaus on toistettava.
+  await sivu.evaluate(() => { for (const k of ['puuttuvaTodennakoisyys', 'rikkoutumisTodennakoisyys', 'kiireTodennakoisyys', 'mustaTodennakoisyys']) window.Peli.SAANNOT.realistinen[k] = 0; });
   await sivu.click(`[data-toiminto="aloita"][data-tehdas="${tehdas}"]`);
   if (!(await sivu.evaluate(() => window.Musiikki.soiko()))) virheet.push(`${tehdas}: musiikki ei käynnistynyt`);
   await sivu.evaluate(() => { window.Musiikki.mutina(); window.Musiikki.tootti(); });

@@ -11,7 +11,18 @@
     ],
     painoeroMaxKg: 2000,
     kuljetuskorkeusMaxMm: 3300,
-    seina: { tunnusalut: ['V', 'SK', 'SKE', 'AS', 'AN'], minKg: 5000, maxKg: 11000, lastausjarjestys: [2, 1, 4, 3], vasen: [1, 3], oikea: [2, 4] },
+    seina: {
+      // Tunnuksen alku kertoo elementin tyypin ja sen, millaisia aukkoja siinä voi olla.
+      // Lähde: elementtisuunnittelu.fi, Elementtitunnukset (V, SK, AS, AN).
+      tyypit: {
+        V: { nimi: 'Väliseinä', ovi: 0.5, ikkuna: 0 },
+        SK: { nimi: 'Sisäkuori', ovi: 0.5, ikkuna: 0.7 },
+        SKE: { nimi: 'Eristetty sisäkuori', ovi: 0.5, ikkuna: 0.7 }, // SK + eriste; ei ole lähteen luettelossa, käyttäjän vahvistama
+        AS: { nimi: 'Kantava sokkeli', ovi: 0, ikkuna: 0 },
+        AN: { nimi: 'Sokkeli', ovi: 0, ikkuna: 0 },
+      },
+      minKg: 5000, maxKg: 11000, lastausjarjestys: [2, 1, 4, 3], vasen: [1, 3], oikea: [2, 4],
+    },
     laatta: { minKg: 2000, maxKg: 8000, minPituusMm: 3000, maxPituusMm: 12000, tyypit: ['P20', 'P27', 'P32', 'P37', 'P40', 'P50'],
       pinoMaxKpl: 4, pinoMaxKorkeusMm: 3000, pankkoMaxEtaisyysMm: 300 },
     kiroiluRajaS: 60,
@@ -86,16 +97,17 @@
   function uusiTunnus(etuliite) { tunnusLaskuri = tunnusLaskuri >= 9999 ? 1001 : tunnusLaskuri + 1; return `${etuliite}-${tunnusLaskuri}`; }
 
   function arvoSeinaelementti(arpa, painoKg) {
-    const julkisivu = arpa() < 0.4;
+    const alku = arpa.valitse(Object.keys(SAANNOT.seina.tyypit)), tyyppi = SAANNOT.seina.tyypit[alku];
     const paino = painoKg ?? arpa.kokonais(SAANNOT.seina.minKg / 100, SAANNOT.seina.maxKg / 100) * 100;
     return {
-      tunnus: uusiTunnus(arpa.valitse(SAANNOT.seina.tunnusalut)),
+      tunnus: uusiTunnus(alku),
       laji: 'seina',
-      tyyppi: julkisivu ? 'Julkisivu' : 'Väliseinä',
+      alku,
+      tyyppi: tyyppi.nimi,
       painoKg: paino,
       korkeusMm: arpa.kokonais(28, 33) * 100,
-      ovi: arpa() < 0.5,
-      ikkuna: julkisivu && arpa() < 0.7,
+      ovi: arpa() < tyyppi.ovi,
+      ikkuna: arpa() < tyyppi.ikkuna,
     };
   }
 
@@ -155,7 +167,7 @@
     }
     const ohje = kuormakirja.sijainnit?.[elementti.tunnus];
     if (ohje && ohje !== String(kohde)) {
-      return { ok: false, syy: `Lastausohjeen mukaan ${elementti.tunnus} kuuluu ${tila.tehdas === 'seina' ? `paikkaan ${ohje}` : `${ohje}aan pinoon`}.` };
+      return { ok: false, syy: `Lastausohjeen mukaan ${elementti.tunnus} kuuluu ${tila.tehdas === 'seina' ? `paikkaan ${ohje}` : `${ohje === 'vasen' ? 'vasempaan' : 'oikeaan'} pinoon`}.` };
     }
     if (kuormatilanElementit(tila).some((e) => e.tunnus === elementti.tunnus)) {
       return { ok: false, syy: `${elementti.tunnus} on jo kyydissä.` };
@@ -444,6 +456,8 @@
       if (l.rekka && l.rekka.lahteeS != null && peli.aikaS >= l.rekka.lahteeS) {
         const lahtenyt = new Set(l.rekka.kuormakirja.elementit);
         peli.varasto = peli.varasto.filter((e) => !lahtenyt.has(e.tunnus));
+        // Samalle kuormalle haettu keskeneräinen alusta vapautuu, muuten vetomestari jäisi jumiin.
+        if (peli.alusta?.kuormaNumero === l.rekka.kuormakirja.numero) peli.alusta = null;
         l.rekka = null;
       }
     }
@@ -485,12 +499,10 @@
   // Punainen nappi: elementti puuttuu tai rikkoutui, tilaa uusi.
   function tilaaUusi(peli) {
     const R = SAANNOT.realistinen;
-    const tilattavat = new Set();
-    for (const kirja of aktiivisetKuormakirjat(peli)) {
-      for (const tunnus of kirja.elementit) {
-        if (peli.puuttuvat.includes(tunnus) && !peli.tilatut.some((t) => t.elementti.tunnus === tunnus)) tilattavat.add(tunnus);
-      }
-    }
+    // Rikkoutuneen elementin saa tilata aina, koska peli pyytää sitä; puuttuvan vasta, kun sen kuorma on pihalla.
+    const ehdokkaat = [...aktiivisetKuormakirjat(peli).flatMap((kirja) => kirja.elementit), ...(peli.rikkoutuneet || []).map((e) => e.tunnus)];
+    const tilattavat = new Set(ehdokkaat.filter((tunnus) => peli.puuttuvat.includes(tunnus)
+      && !peli.tilatut.some((t) => t.elementti.tunnus === tunnus)));
     if (tilattavat.size === 0) {
       peli.pisteet += R.turhaTilausPisteet;
       peli.viesti = { teksti: `Kaikki elementit ovat varastossa – turha tilaus ${R.turhaTilausPisteet} p`, laji: 'virhe', aikaS: peli.aikaS };
@@ -527,6 +539,8 @@
     peli.puuttuvat = peli.puuttuvat.filter((t) => !pois.has(t));
     peli.tilatut = peli.tilatut.filter((t) => !pois.has(t.elementti.tunnus));
     if (peli.alusta?.kuormaNumero === rekka.kuormakirja.numero) peli.alusta = null;
+    peli.valmiskuormat = peli.valmiskuormat.filter((a) => a.kuormaNumero !== rekka.kuormakirja.numero);
+    if (peli.koukku && pois.has(peli.koukku.tunnus)) peli.koukku = null;
     const teksti = rekka.musta ? `Musta rekka ${rekkari} poistettiin varastoalueelta.` : `Rekka ${rekkari} poistettiin varastoalueelta ${R.poistoPisteet} p.`;
     peli.viesti = { teksti, laji: rekka.musta ? 'ok' : 'virhe', aikaS: peli.aikaS };
     kirjaa(peli, teksti, 'poisto');
