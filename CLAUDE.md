@@ -12,7 +12,9 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 - Aja sääntötestit: `node --test "testit/*.test.js"` (Noden oma testiajuri).
 - Aja selaintarkistus: `node testit/selain-tarkistus.mjs` (Playwright + Chromium headless-tilassa).
 - Tiedostot: `index.html` (sivu), `peli.js` (pelilogiikka ja `SAANNOT`, ei DOM-viittauksia), `kayttoliittyma.js` (näkymä ja kosketus), `musiikki.js` (joulumusiikki ja äänitehosteet Web Audiolla), `tyyli.css` ja kansio `testit/`.
-- Versio 2.0 on kansiossa `v2/` ja käyttää samaa `peli.js`-tiedostoa: `piirto.js` (oma WebGL2-moottori), `nakyma.js` (3D-piha ja animaatiot), `aani.js` (musiikki ja tehosteet), `ohjaus.js` (paneelit ja kosketus), `kielet.js` (FI/EN-käännökset), `pistetaulu.js` (yhteinen pistetaulu) ja `fontit/` (Barlow Condensed, OFL-lisenssi).
+- Versio 2.0 on kansiossa `v2/` ja käyttää samaa `peli.js`-tiedostoa: `kielet.js` (FI/EN-käännökset), `aani.js` (musiikki ja tehosteet), `pistetaulu.js` (yhteinen pistetaulu) ja `fontit/` (Barlow Condensed, OFL-lisenssi).
+- Version 2.0 sivu: `ohjaus.js` (kosketus, pelisilmukka ja sivun päivitys), `sivut.js` (paneelien HTML), `ohje.js` (peliohje), `raportti.js` (vuororaportti ja pistetaulut) ja `apurit.js` (muotoilu).
+- Version 2.0 kuva: `piirto.js` (oma WebGL2-moottori), `mitat.js` (mitat, kestot ja värit), `kartta.js` (kyltit ja laput), `kappaleet.js` (rekan, elementtien ja pihan piirto) ja `nakyma.js` (pihan tila ja animaatiot).
 - Aja 2.0:n selaintarkistus: `node testit/selain-tarkistus-v2.mjs`; `KUVAT=kansio` tallentaa kuvat ja `AANET=1` tulostaa äänitasot.
 
 ## Kovat säännöt (ei poikkeuksia)
@@ -116,7 +118,7 @@ Selaimessa puhelimella pelattava peli, jossa pelaaja lastaa betonielementtitehta
 ## Näin täällä tehdään
 - Jokaisessa julkaisussa kasvatetaan versionumeroa samaksi kolmessa paikassa: `versio.json`, `index.html`:n `VERSIO`-muuttuja ja `?v=`-liitteet, jotta puhelin ei näytä vanhaa välimuistiversiota.
 - Versiolla 2.0 on oma versionumeronsa samoissa paikoissa kansiossa `v2/`; kun `peli.js` muuttuu, kasvatetaan molempien numeroa.
-- Version 2.0 kestot ja mitat ovat `nakyma.js`:n `MITAT`-oliossa, koska ne ovat kuvan asetuksia eivätkä pelisääntöjä.
+- Version 2.0 kestot ja mitat ovat `mitat.js`:n `MITAT`-oliossa, koska ne ovat kuvan asetuksia eivätkä pelisääntöjä.
 - Version 2.0 käyttöliittymätekstit kirjoitetaan pareina `T('suomeksi', 'englanniksi')`, ja `peli.js`:n uusi teksti lisätään `kielet.js`:n taulukkoon.
 - Kaikki pelin numerot (painot, ajat, rajat) ovat yhdessä `SAANNOT`-vakio-oliossa tiedoston `peli.js` alussa, eivät hajallaan koodissa.
 - Muuttujien ja funktioiden nimet kirjoitetaan suomeksi ilman ääkkösiä (ä → a, ö → o).
