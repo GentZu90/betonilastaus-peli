@@ -69,6 +69,7 @@
             <li>🔊-napista saat joulumusiikin päälle tai pois.</li>
           </ul>
         </details>
+        <p class="vastuu"><b>Vastuuvapaus</b> Tämä ei ole Parma Consoliksen virallinen peli. Pelin on tehnyt yksityishenkilö @Eetu Lahtinen.</p>
       </section>`;
   }
 

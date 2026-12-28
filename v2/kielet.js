@@ -53,8 +53,8 @@
         `Load ${n} (${kilpi}${musta ? ', black truck' : ''}${kiire ? ', rush' : ''}) complete, +${p} pts.`,
     ],
     [/^Musta rekka (\S+) tuli hakemaan kuormaa (\d+) ennakkoon\.$/, 'Black truck $1 came early for load $2.'],
-    [/^KIIRE TOIMITUS! Lisärekka (\S+)$/, 'RUSH DELIVERY! Extra truck $1'],
-    [/^KIIRE TOIMITUS: lisärekka (\S+) \(kuorma (\d+)\)\.$/, 'RUSH DELIVERY: extra truck $1 (load $2).'],
+    [/^KIIRETOIMITUS! Lisärekka (\S+)$/, 'RUSH DELIVERY! Extra truck $1'],
+    [/^KIIRETOIMITUS: lisärekka (\S+) \(kuorma (\d+)\)\.$/, 'RUSH DELIVERY: extra truck $1 (load $2).'],
     [/^Uusi elementti (\S+) saapui varastoon\.$/, 'New element $1 arrived in the yard.'],
     [/^Peli päättyi: jonossa (\d+) rekkaa\.$/, 'Game over: $1 trucks in the queue.'],
     [

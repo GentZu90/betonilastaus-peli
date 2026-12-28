@@ -440,8 +440,8 @@
         kiire.musta = false;
         kiire.saapuiS = peli.aikaS;
         peli.jono.push(kiire);
-        peli.viesti = { teksti: `KIIRE TOIMITUS! Lisärekka ${kiire.rekkari}`, laji: 'kiire', aikaS: peli.aikaS };
-        kirjaa(peli, `KIIRE TOIMITUS: lisärekka ${kiire.rekkari} (kuorma ${kiire.kuormakirja.numero}).`, 'kiire');
+        peli.viesti = { teksti: `KIIRETOIMITUS! Lisärekka ${kiire.rekkari}`, laji: 'kiire', aikaS: peli.aikaS };
+        kirjaa(peli, `KIIRETOIMITUS: lisärekka ${kiire.rekkari} (kuorma ${kiire.kuormakirja.numero}).`, 'kiire');
       }
       peli.seuraavaSaapuminenS += saapumisvaliS(peli);
     }

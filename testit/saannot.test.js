@@ -665,7 +665,7 @@ test('tilattu elementti saapuu varastoon vain kerran', () => {
 test('kiiretoimitus ei ole musta rekka, ja sen odotus alkaa saapumisesta', () => {
   const peli = realistinenPeli(4, { kiireTodennakoisyys: 1, mustaTodennakoisyys: 1 });
   P.paivita(peli, 0);
-  assert.match(peli.viesti.teksti, /KIIRE TOIMITUS/);
+  assert.match(peli.viesti.teksti, /^KIIRETOIMITUS! /);
   const kiire = peli.jono.find((r) => r.kiire);
   assert.equal(kiire.musta, false);
   assert.equal(P.odotusS(peli, kiire), 0);

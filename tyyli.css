@@ -75,6 +75,7 @@ button.sininen small { display: block; font-size: 12px; font-weight: 400; }
 .alku .rekka-svg { width: 100%; max-width: 360px; margin: 8px auto; display: block; }
 .ohje { text-align: left; margin-top: 14px; }
 .ohje li { margin: 4px 0; }
+.vastuu { font-size: 13px; margin: 14px 0 0; color: #5b6875; }
 
 /* Yläpalkki ja kuormakirja */
 .ylapalkki { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 6px;

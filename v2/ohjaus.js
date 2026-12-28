@@ -328,7 +328,7 @@
         A.tehoste('kiire');
         nakyma.valahda([1, 0.4, 0]);
         const kuka = teksti.replace(/^[A-Z ]+: (.)/, (_, kirjain) => kirjain.toUpperCase());
-        ilmoita(otsikkoJaSelite(T('Kiire toimitus!', 'Rush delivery!'), esc(kuka)), 'suuri kiire', 3400);
+        ilmoita(otsikkoJaSelite(T('Kiiretoimitus!', 'Rush delivery!'), esc(kuka)), 'suuri kiire', 3400);
       } else if (r.laji === 'musta') {
         A.tehoste('musta');
         const kuka = esc(teksti.replace(/^(Musta rekka|Black truck) /, ''));

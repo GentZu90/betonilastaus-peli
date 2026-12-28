@@ -24,6 +24,7 @@ const kuva = async (nimi) => { if (kuvaKansio) await sivu.screenshot({ path: pat
 
 await sivu.goto(osoite);
 await mittaa();
+if (!/ei ole Parma Consoliksen virallinen.*@Eetu Lahtinen/.test(await sivu.locator('.vastuu').innerText())) virheet.push('alku: vastuuvapaus puuttuu');
 await kuva('alku.png');
 
 for (const tehdas of ['seina', 'laatta']) {
