@@ -85,6 +85,7 @@ async function pelaa(tehdas, korkeus, kieli) {
   // 1. Koko rekka täyteen kosketuksilla lastausohjeen mukaan.
   const kirja = await sivu.evaluate(() => { const r = window.Testi.peli.laituri; return { ...r.kuormakirja }; });
   for (const tunnus of kirja.elementit) {
+    vaadi((await sivu.locator('.kirja li.seuraava').getAttribute('data-kk')) === tunnus, `${nimi}: kuormakirja ei korosta seuraavaa elementtiä ${tunnus}`);
     await napauta(sivu, tunnus);
     vaadi((await sivu.evaluate(() => window.Testi.peli.koukku?.tunnus)) === tunnus, `${nimi}: napautus ei nostanut elementtiä ${tunnus}`);
     await sivu.click(`#lavat [data-alue="rekka"][data-kohde="${kirja.sijainnit[tunnus]}"]`);
@@ -166,6 +167,56 @@ async function pelaa(tehdas, korkeus, kieli) {
   await sivu.close();
 }
 
+// Ruudun kertomat asiat: ilmoitukset, kiroilukupla, raportin luvut ja tulosten järjestys.
+async function ruudunViestit(kieli) {
+  const sivu = await avaa(844, kieli), nimi = `viestit ${kieli}`, fi = kieli === 'fi';
+  const todennakoisyydet = (t) => sivu.evaluate((t_) => Object.assign(window.Peli.SAANNOT.realistinen, t_), t);
+  const vaadiIlmoitus = async (laji, osat) => {
+    const teksti = (await sivu.locator(`.ilmoitus.${laji}`).allInnerTexts()).join(' ');
+    for (const osa of osat) vaadi(teksti.toLowerCase().includes(osa.toLowerCase()), `${nimi}: ilmoituksesta ${laji} puuttuu "${osa}"`);
+  };
+  await sivu.evaluate(() => localStorage.setItem('betonilastaus-pisteet', JSON.stringify([
+    { nimi: 'Huonoin', pisteet: -9999, tehdas: 'Seinätehdas' }, { nimi: 'Paras', pisteet: 9999, tehdas: 'Seinätehdas' },
+  ])));
+  await todennakoisyydet({ puuttuvaTodennakoisyys: 0, rikkoutumisTodennakoisyys: 0, kiireTodennakoisyys: 0, mustaTodennakoisyys: 0 });
+  await sivu.click('[data-tehdas="seina"][data-hyryla="0"]');
+  await aja(sivu, 3);
+
+  // Kaksi virhettä samalla elementillä: ensimmäisen elementin oikea paikka on 2.
+  const [eka, toka] = await sivu.evaluate(() => window.Testi.peli.laituri.kuormakirja.elementit);
+  await napauta(sivu, eka);
+  for (const paikka of ['3', '4']) await sivu.click(`#lavat [data-alue="rekka"][data-kohde="${paikka}"]`);
+  await sivu.click('[data-toiminto="palauta"]');
+  await aja(sivu, 3);
+
+  await todennakoisyydet({ rikkoutumisTodennakoisyys: 1 });
+  await napauta(sivu, toka);
+  await vaadiIlmoitus('rikki', [fi ? 'Elementti rikkoutui' : 'Element broken', toka]);
+
+  // Rekan väri arvotaan jo ennen saapumista, joten seuraava rekka vaihdetaan mustaksi suoraan.
+  await todennakoisyydet({ kiireTodennakoisyys: 1 });
+  await sivu.evaluate(() => { const T = window.Testi; T.peli.tulevat[0].musta = true; while (!T.peli.jono.length) T.askel(0.05, false); });
+  await todennakoisyydet({ kiireTodennakoisyys: 0 });
+  const jonossa = await sivu.evaluate(() => ({ musta: window.Testi.peli.jono.find((r) => r.musta).rekkari, kiire: window.Testi.peli.jono.find((r) => r.kiire).rekkari }));
+  await vaadiIlmoitus('musta', [fi ? 'Musta rekka' : 'Black truck', jonossa.musta]);
+  await vaadiIlmoitus('kiire', [fi ? 'Kiiretoimitus!' : 'Rush delivery!', jonossa.kiire]);
+
+  // Kiroilukupla näkyy vasta, kun kiroiluraja ylittyy. Kiirerekan odotus alkaa saapumisesta.
+  const kuplia = () => sivu.locator('.kupla:visible').count();
+  const odota = (s) => sivu.evaluate((s_) => { const T = window.Testi, r = T.peli.jono.find((x) => x.kiire); while (r && window.Peli.odotusS(T.peli, r) < s_) T.askel(0.05, false); }, s);
+  await sivu.evaluate(() => { const p = window.Testi.peli; p.laituri.saapuiS = p.aikaS; });
+  await odota(50); vaadi((await kuplia()) === 0, `${nimi}: kuski kiroilee liian aikaisin`);
+  await odota(65); vaadi((await kuplia()) > 0, `${nimi}: kiroilukupla ei näy`);
+
+  await aja(sivu, 330); await sivu.waitForSelector('#nimimerkki', { timeout: 15000 });
+  const luvut = await sivu.locator('#arkki dl dd').allInnerTexts();
+  vaadi(luvut.join() === '0,2,1,0,1,1,0', `${nimi}: raportin luvut ovat ${luvut}, pitäisi olla 0,2,1,0,1,1,0`);
+  await sivu.fill('#nimimerkki', 'Testaaja'); await sivu.click('[data-toiminto="tallenna-pisteet"]');
+  const nimet = await sivu.locator('#arkki .taulu').last().locator('b').allInnerTexts();
+  vaadi(nimet.join() === 'Paras,Testaaja,Huonoin', `${nimi}: parhaat tulokset ovat järjestyksessä ${nimet}`);
+  await sivu.close();
+}
+
 // Pitkä koeajo: botti pelaa kaikilla häiriöillä, eikä kuva saa jäädä jälkeen pelin tilasta.
 async function koeajo(tehdas, kieli) {
   const sivu = await avaa(844, kieli);
@@ -219,7 +270,7 @@ const alku = await avaa(844); await aja(alku, 6); await mittaa(alku); await tark
 await alku.click('[data-kieli="en"]'); await alku.click('#alku summary'); await aja(alku, 2); await tarkistaKieli(alku, 'alku', 'en'); await mittaa(alku); await kuva(alku, 'v2-alku-ohjeet-en.png'); await alku.evaluate(() => { document.querySelector('#alku').scrollTop = 1e6; }); await kuva(alku, 'v2-alku-ohjeet-en-loppu.png');
 await alku.click('#alku summary'); await kuva(alku, 'v2-alku-en.png'); await alku.click('[data-kieli="fi"]'); await tarkistaKieli(alku, 'alku', 'fi');
 vaadi(await alku.evaluate(() => /Betoni/.test(document.querySelector('h1').textContent)), 'alku: kieli ei vaihtunut takaisin suomeksi'); await alku.close();
-const tulokset = await Promise.allSettled([pelaa('seina', 844, 'fi'), pelaa('laatta', 664, 'en'), pelaa('seina', 664, 'en'), koeajo('seina', 'en'), koeajo('laatta', 'fi'), aanet()]);
+const tulokset = await Promise.allSettled([pelaa('seina', 844, 'fi'), pelaa('laatta', 664, 'en'), pelaa('seina', 664, 'en'), koeajo('seina', 'en'), koeajo('laatta', 'fi'), ruudunViestit('fi'), ruudunViestit('en'), aanet()]);
 for (const t of tulokset) if (t.status === 'rejected') virheet.push(String(t.reason));
 await selain.close(); palvelin.close();
 console.log(`konsolivirheitä ${virheet.length}`);
